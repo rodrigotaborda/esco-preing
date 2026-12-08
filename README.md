@@ -10,6 +10,7 @@ App interna de pre-ingeniería ESCO hospitalaria (MVP) de CSI Ciemsa / CIEMSI. R
 | `core/` | Núcleo de cálculo: todo número sale de acá |
 | `core/financiero/_motor/` | Copia sin cambios del motor ESCO v1.0 (no se edita) |
 | `core/tarifa/` | Facturas UTE: lectura (PDF/CSV), reconstrucción contra el pliego, potencia, reactiva, curva 15 min, R6 |
+| `core/linea_base/` | Datos del sitio, consumos por energético (electricidad, combustibles, gas, agua) e indicadores |
 | `scripts/` | Herramientas de línea de comandos (p. ej. `reconstruir_facturas.py`: tabla factura por factura) |
 | `tests/` | Tests con datos sintéticos: corren siempre, también en GitHub |
 | `tests/locales/` | Tests con datos reales leídos de `ref/` y `datos_locales/`: corren solo en la PC |
@@ -22,7 +23,13 @@ App interna de pre-ingeniería ESCO hospitalaria (MVP) de CSI Ciemsa / CIEMSI. R
 .\.venv\Scripts\python.exe scripts\reconstruir_facturas.py datos_locales\<cliente>\facturas.csv datos_locales\<cliente>\reconstruccion.md
 ```
 
-Acepta una planilla CSV, el JSON del script original o una carpeta con e-Facturas PDF (necesita `pdftotext`).
+Línea base de un sitio (datos en `sitio.yaml` + `consumos.csv`):
+
+```powershell
+.\.venv\Scripts\python.exe scripts\linea_base.py datos_locales\<cliente>\sitio.yaml datos_locales\<cliente>\linea_base.md
+```
+
+`reconstruir_facturas.py` acepta una planilla CSV, el JSON del script original o una carpeta con e-Facturas PDF (necesita `pdftotext`).
 
 ## Correr los tests (Windows, PowerShell)
 

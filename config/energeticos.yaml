@@ -1,0 +1,51 @@
+# Energéticos que puede tener un hospital y cómo se arma su línea base anual.
+# Ningún poder calorífico se escribe en el código: se lee de acá.
+#
+# PCI: INE, Anuario Estadístico 2024, cuadro 4.5.2 "Factores de conversión" (datos 2023).
+#   1 tep = 10.000.000 kcal  ->  0,9239 tep/m3 = 9.239 kcal/L ; 1,0927 tep/t = 10.927 kcal/kg
+#
+# base_anual:
+#   ultimos_12_meses        -> suma de los últimos 12 meses seguidos (facturas mensuales: UTE, gas, OSE)
+#   promedio_anios_completos -> promedio de los años calendario completos (compras por carga: el mes
+#                              a mes salta según cuándo llega el camión; decisión del ingeniero en H2)
+
+fuente_pci: "INE, Anuario Estadístico 2024, 4.5.2 Factores de conversión (2023)"
+kcal_por_kwh: 860
+
+energeticos:
+  electricidad:
+    unidad: kWh
+    kwh_por_unidad: 1.0
+    base_anual: ultimos_12_meses
+  fuel_oil:
+    nombre: fuel oil medio
+    unidad: L
+    pci_kcal_por_unidad: 9239
+    base_anual: promedio_anios_completos
+  fuel_oil_pesado:
+    unidad: L
+    pci_kcal_por_unidad: 9439
+    base_anual: promedio_anios_completos
+  gas_oil:
+    nombre: gas oil 50S
+    unidad: L
+    pci_kcal_por_unidad: 8551
+    base_anual: promedio_anios_completos
+  supergas:
+    unidad: kg
+    pci_kcal_por_unidad: 10927
+    base_anual: promedio_anios_completos
+  propano:
+    nombre: propano industrial
+    unidad: kg
+    pci_kcal_por_unidad: 11004
+    base_anual: promedio_anios_completos
+  gas_natural:
+    unidad: m3
+    pci_kcal_por_unidad: null   # [A CONFIRMAR] PCI del gas natural de la distribuidora
+    base_anual: ultimos_12_meses
+  agua:
+    nombre: agua OSE
+    unidad: m3
+    energetico: false
+    base_anual: ultimos_12_meses
