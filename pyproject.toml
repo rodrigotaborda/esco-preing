@@ -1,0 +1,7 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+markers = [
+    "locales: usa datos reales de clientes desde ref/ (corre solo en la PC, en GitHub se saltea)",
+]

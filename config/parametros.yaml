@@ -1,0 +1,36 @@
+# Parámetros únicos de la app (reglas R1-R12 de ref/reglas/reglas_pre-ingenierias.md).
+# Ningún valor de este archivo se escribe en el código: el código lo lee de acá.
+# Cambiar un valor acá cambia todos los cálculos.
+
+version: "2026-12-08"
+
+# R1. Tipo de cambio único.
+tipo_cambio: 41.0            # $ por USD
+
+# R5. IVA. Si el cliente lo recupera se define por sitio (campo iva_aplica del sitio), no acá.
+iva: 0.22                    # tasa básica Uruguay
+
+# R9. Tasa para el VAN.
+tasa_van: 0.11
+
+# R10. Plazo comercial: dato de entrada, nunca un resultado.
+plazo_anios: 10
+plazo_sensibilidad: [8, 9, 10, 11, 12]
+
+# R4 / conducta de cálculo: la única variable que se busca es el %CSI, con tope 70%.
+pct_csi_tope: 0.70
+
+# TIR que usa el buscador de %CSI.
+# [A CONFIRMAR] R9: no hay TIR mínima aprobada. 0,11 es lo que usa hoy el motor (igual a la tasa del VAN).
+tir_objetivo_buscador: 0.11
+
+# R7. Medida física sin presupuesto (ancla INOT, n=1, confianza media).
+r7:
+  capex_sobre_ahorro: 5.5528
+  opex_sobre_ahorro: 0.1013
+  rango_ahorro: [-0.40, 0.60]
+  # Dos lecturas posibles (ver R7):
+  #   literal        -> 5,5528 y 10,13% sobre el ahorro sin IVA
+  #   homogenea_iva  -> 6,7744 y 12,36% (CAPEX ancla sin IVA), lo que el motor usa por defecto
+  # [A CONFIRMAR] cuál se usa por defecto. Mientras tanto la app muestra las dos.
+  lectura_por_defecto: null

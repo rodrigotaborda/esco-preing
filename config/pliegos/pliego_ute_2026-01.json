@@ -1,0 +1,23 @@
+{
+  "vigencia": "2026-01-01",
+  "fuente": "Pliego Tarifario UTE vigente desde 01/01/2026 (ute.com.uy). Precios sin IVA (UYU).",
+  "notas": [
+    "GC: Grandes Consumidores (opcional, potencia maxima Valle >= 200 kW). Tres potencias por tramo = mayor entre medida y contratada. PC Punta <= PC Llano <= PC Valle.",
+    "SG: Suscriptores con Generacion (dec. 147/023 + 124/024). En MT/AT (6,4-63 kV) es OPCIONAL solo si generacion <= 100 kW y PC Llano / generacion >= 10; si no, OBLIGATORIA.",
+    "Excedente de potencia GC y SG (>40 kW): 100% del precio por kW hasta +30% de lo contratado; 300% por encima.",
+    "Reactiva Grupo 2 (GC3, GC5 y todas las SG; desde 01/12/2026 tambien GC1/GC2/MC2/MC3): K = 0,62 x ((ErQI+ErQIV)/Ea+ - 0,329), aplicado a la suma de (precio potencia tramo x potencia maxima medida tramo). Adicional 0,38 x (ratio - 0,7) si ratio > 0,7. K negativo = bonificacion.",
+    "Tramos GC/MC/SG: Punta 18-22 (dias habiles), Valle 00-07, Llano resto.",
+    "El decreto 173/010 (microgeneracion a tarifa retail) es SOLO baja tension (100 kW en 230 V trif / 150 kW en 400 V). No aplica a suministros en MT."
+  ],
+  "tarifas": {
+    "GC1": {"tension": "0,230-0,400 kV", "e": {"valle": 2.544, "llano": 4.583, "punta": 6.824}, "p": {"valle": 52.1, "llano": 317.6, "punta": 737.8}, "fijo": 5225},
+    "GC2": {"tension": "6,4-15-22 kV", "e": {"valle": 2.543, "llano": 4.441, "punta": 5.453}, "p": {"valle": 60.1, "llano": 300.2, "punta": 356.2}, "fijo": 5539},
+    "GC3": {"tension": "31,5-63 kV", "e": {"valle": 2.400, "llano": 3.944, "punta": 5.261}, "p": {"valle": 56.8, "llano": 186.2, "punta": 307.2}, "fijo": 10267},
+    "SG1B": {"tension": "0,230-0,400 kV (>150 kW)", "e": {"valle": 1.645, "llano": 2.726, "punta": 3.963}, "p": {"valle": 187.2, "llano": 800.2, "punta": 952.2}, "fijo": 4500},
+    "SG2": {"tension": "6,4-15-22 kV", "e": {"valle": 1.556, "llano": 2.540, "punta": 3.692}, "p": {"valle": 137.3, "llano": 587.2, "punta": 698.6}, "fijo": 5618},
+    "SG3": {"tension": "31,5-63 kV", "e": {"valle": 1.515, "llano": 2.476, "punta": 3.584}, "p": {"valle": 76.3, "llano": 460.9, "punta": 616.5}, "fijo": 10218}
+  },
+  "reactiva_grupo2": {"umbral": 0.329, "coef": 0.62, "coef_adicional": 0.38, "umbral_adicional": 0.7},
+  "excedente": {"recargo_hasta_30pct": 1.0, "recargo_sobre_30pct": 3.0},
+  "sg_opcional_mt": {"gen_max_kw": 100, "cociente_pc_llano_gen_min": 10}
+}
