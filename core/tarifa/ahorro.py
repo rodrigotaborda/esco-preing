@@ -77,7 +77,7 @@ class AnalisisPotencia:
     avisos: List[str] = field(default_factory=list)
 
 
-def _costo_anual(maximos: Dict[str, List[float]], pc: Dict[str, float], t: dict, excedente: dict) -> float:
+def costo_anual_potencia(maximos: Dict[str, List[float]], pc: Dict[str, float], t: dict, excedente: dict) -> float:
     return centesimos(sum(potencia.costo_tramo(maximos[tr], pc[tr], t["p"][tr], t["minimo_facturable_pc"], excedente)
                           for tr in t["tramos_potencia"]))
 
@@ -97,8 +97,8 @@ def analizar_potencia(facturas: Sequence[FacturaUTE], fecha: Optional[dt.date] =
     pc_min = potencia.ordenar({tr: potencia.pc_costo_minimo(maximos[tr], t["p"][tr], t["minimo_facturable_pc"],
                                                               p["excedente"]) for tr in tramos}, tramos)
     avisos = fuera_de_rango(pc_med, t, ref.tarifa)
-    costo_med = _costo_anual(maximos, pc_med, t, p["excedente"])
-    costo_min = _costo_anual(maximos, pc_min, t, p["excedente"])
+    costo_med = costo_anual_potencia(maximos, pc_med, t, p["excedente"])
+    costo_min = costo_anual_potencia(maximos, pc_min, t, p["excedente"])
     if costo_min < costo_med - 0.5:
         dif = f"{costo_med - costo_min:,.0f}".replace(",", ".")
         avisos.append(f"Con estos máximos la PC de menor costo es {pc_min}, no la mediana {pc_med} "
@@ -107,9 +107,9 @@ def analizar_potencia(facturas: Sequence[FacturaUTE], fecha: Optional[dt.date] =
                          pc_min, None, None, None, _cero(motivo), _cero(motivo), avisos)
     if not ok:
         return a
-    a.costo_actual = _costo_anual(maximos, ref.pc, t, p["excedente"])
+    a.costo_actual = costo_anual_potencia(maximos, ref.pc, t, p["excedente"])
     a.costo_mediana = costo_med
-    a.costo_conservadora = _costo_anual(maximos, pc_con, t, p["excedente"])
+    a.costo_conservadora = costo_anual_potencia(maximos, pc_con, t, p["excedente"])
     fuente = f"12 facturas, {p['_archivo']} al {fecha.isoformat()}"
     conf = _confianza(ultimas)
     a.ahorro_mediana = Dato(round(a.costo_actual - a.costo_mediana, 2), UNIDAD, "calculado", conf, fuente)
