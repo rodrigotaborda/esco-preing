@@ -11,6 +11,10 @@ Formato:
     - {tipo: bomba_calor, cantidad_anual: <dato>, precio_combustible: <dato>, ...}
   costos_fijos:
     - {nombre: Ingeniería, capex: <dato>, opex: <dato>}
+  financiero:                    # opcional (H5): ver core/financiero/lector.py
+    linea_base: sitio.yaml       # o gasto_base: {electricidad: <dato en USD/año sin IVA>}
+    pct_csi: 0.65                # opcional; sin dato lo busca el motor (R12)
+    anio_inicio: {M1: 1}
 
 <dato> = {valor, origen, confianza, fuente} y opcionalmente:
   moneda: USD + tc: <TC de la fuente>   -> se pasa a $ con ese TC (para ahorros en $/año)
@@ -98,4 +102,5 @@ def leer_paquete(ruta: Path | str, parametros: Optional[Parametros] = None
     fijos = [CostoFijo(c["nombre"], dato(c["capex"], "USD", p), dato(c["opex"], "USD/año", p))
              for c in d.get("costos_fijos", [])]
     resto = {k: v for k, v in d.items() if k not in ("medidas", "costos_fijos")}
+    resto["_carpeta"] = ruta.parent
     return medidas, ctx, fijos, resto

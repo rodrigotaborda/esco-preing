@@ -1,6 +1,7 @@
 """Semáforo: relevar (verde), relevar con foco o pedir más datos (amarillo), no relevar (rojo).
 
-Solo criterios técnicos; los financieros (payback, escenario bajo, plazo mínimo) entran en H5.
+Criterios técnicos (H4) y financieros (H5: %CSI dentro del tope, payback, plazo mínimo y escenario
+bajo, todos con el motor ESCO). Si un control C1-C12 falla, los financieros no deciden.
 Un umbral null en config/decision.yaml no decide: se muestra [A CONFIRMAR].
 Sin 12 facturas el semáforo no pasa de amarillo: la potencia no está estimada, hay que pedirlas.
 """
@@ -12,6 +13,20 @@ from typing import Dict, List, Optional
 from core.medidas.paquete import ResultadoPaquete
 from core.decision.certeza import RangoMedida
 from core.decision.faltantes import DatoFaltante
+
+
+@dataclass
+class ResumenFinanciero:
+    """Lo que el semáforo necesita del financiero (core/financiero), ya calculado por el motor."""
+    disponible: bool
+    motivo: str = ""                       # por qué no hay financiero o qué controles fallan
+    cierra: bool = True                    # el %CSI que da la TIR objetivo está dentro del tope
+    pct_csi: Optional[float] = None
+    payback: Optional[float] = None
+    plazo: Optional[int] = None
+    cierra_bajo: Optional[bool] = None     # None: sin número
+    fraccion_bajo: Optional[float] = None
+    detalle_bajo: str = ""
 
 COLORES = ("verde", "amarillo", "rojo")
 
@@ -51,8 +66,42 @@ def fraccion_con_rango(p: ResultadoPaquete, rangos: Dict[str, RangoMedida], coti
     return ok / p.ahorro.valor
 
 
+def criterios_financieros(fin: Optional[ResumenFinanciero], s: dict) -> List[Criterio]:
+    nombre = "Financiero"
+    if fin is None:
+        return [Criterio(nombre, None, None, "no se corrió (faltan datos para el motor)")]
+    if not fin.disponible:
+        return [Criterio(nombre, None, None, f"sin número: {fin.motivo}")]
+    out = [Criterio("%CSI dentro del tope", "verde" if fin.cierra else "rojo", fin.pct_csi,
+                    (f"%CSI {fin.pct_csi:.1%}" if fin.pct_csi is not None else "") +
+                    ("" if fin.cierra else " (no cierra la TIR objetivo con el tope)"), "R12")]
+    c = s["payback_csi_anios"]
+    if c["verde_hasta"] is None or c["amarillo_hasta"] is None:
+        out.append(Criterio("Payback CSI", None, fin.payback, "[A CONFIRMAR] umbral sin definir", c["fuente"]))
+    elif fin.payback is None:
+        out.append(Criterio("Payback CSI", "rojo", None, "no recupera la inversión en el plazo", c["fuente"]))
+    else:
+        v = fin.payback
+        color = "verde" if v <= c["verde_hasta"] else ("amarillo" if v <= c["amarillo_hasta"] else "rojo")
+        out.append(Criterio("Payback CSI", color, v, f"{_num(v, 1)} años; verde <= {c['verde_hasta']:g}, "
+                            f"amarillo <= {c['amarillo_hasta']:g}", c["fuente"]))
+    c = s["plazo_minimo_anios"]
+    if c["valor"] is None or fin.plazo is None:
+        out.append(Criterio("Plazo mínimo", None, fin.plazo, "[A CONFIRMAR] umbral o plazo", c["fuente"]))
+    else:
+        out.append(Criterio("Plazo mínimo", "verde" if fin.plazo >= c["valor"] else "rojo", fin.plazo,
+                            f"{fin.plazo} años; mínimo {c['valor']}", c["fuente"]))
+    c = s["escenario_bajo"]
+    if fin.cierra_bajo is None:
+        out.append(Criterio("Escenario bajo", None, fin.fraccion_bajo, f"sin número: {fin.detalle_bajo}", c["fuente"]))
+    else:
+        out.append(Criterio("Escenario bajo", "verde" if fin.cierra_bajo else "amarillo", fin.fraccion_bajo,
+                            f"con el {fin.fraccion_bajo:.0%} del ahorro: {fin.detalle_bajo}", c["fuente"]))
+    return out
+
+
 def semaforo(nivel: Optional[str], p: ResultadoPaquete, rangos: Dict[str, RangoMedida],
-             faltantes: List[DatoFaltante], cfg: dict) -> Semaforo:
+             faltantes: List[DatoFaltante], cfg: dict, financiero: Optional[ResumenFinanciero] = None) -> Semaforo:
     s = cfg["semaforo"]
     crit: List[Criterio] = []
 
@@ -102,8 +151,7 @@ def semaforo(nivel: Optional[str], p: ResultadoPaquete, rangos: Dict[str, RangoM
         crit.append(Criterio("Certeza mínima", "verde" if f is not None and f >= c["valor"] else "amarillo", f,
                              "fracción del ahorro con rango", c["fuente"]))
 
-    crit.append(Criterio("Financieros (payback, escenario bajo, plazo mínimo)", None, None,
-                         "pendiente: H5 (motor ESCO)"))
+    crit += criterios_financieros(financiero, s)
 
     colores = [x.color for x in crit if x.color]
     color = max(colores, key=COLORES.index) if colores else "amarillo"
@@ -114,6 +162,8 @@ def semaforo(nivel: Optional[str], p: ResultadoPaquete, rangos: Dict[str, RangoM
     if not colores:
         avisos.append("Ningún criterio pudo decidir: amarillo por defecto")
     avisos += [a for a in p.avisos if a.startswith("Concentración")]
+    if financiero is not None and not financiero.disponible:
+        avisos.append(f"Financiero sin número: {financiero.motivo}")
     avisos.append("Umbrales propuestos, a validar por Dirección (config/decision.yaml)")
     accion = ACCIONES[color]
     if color == "amarillo" and faltantes:

@@ -14,6 +14,45 @@ def _pct(x: Optional[float]) -> str:
     return "-" if x is None else f"{x:.0%}"
 
 
+def _pct_o(x: Optional[float]) -> str:
+    return "-" if x is None else f"{x:.1%}"
+
+
+def _financiero(d: Decision) -> list:
+    f = d.financiero
+    if f is None:
+        return []
+    out = ["", "## Financiero (motor ESCO)", ""]
+    if not f.entrada.ok:
+        return out + ["Sin financiero:"] + [f"- {b}" for b in f.entrada.bloqueos]
+    origen = "buscado (TIR objetivo, tope 70%)" if f.pct_buscado else "dato"
+    out += [f"%CSI {_pct_o(f.pct_csi)} ({origen}). Plazo {f.caso.params.plazo} años. "
+            f"Cliente {'recupera' if f.caso.cliente_recupera_iva else 'no recupera'} IVA.", ""]
+    if f.ok:
+        out += [f"- TIR CSI: {_pct_o(f.tir)}", f"- VAN CSI (tasa {f.caso.params.tasa_descuento:.0%}): {_n(f.van)} USD",
+                f"- Payback CSI: {'no recupera' if f.payback is None else f'{f.payback:.1f} años'}".replace(".", ",")]
+    out += ["", "| Control | Resultado |", "|---|---|"] + [f"| {k} | {'OK' if v else 'FALLA'} |"
+                                                         for k, v in f.controles.items()]
+    if f.entrada.excluidas:
+        out += ["", "Medidas que no entran al financiero:"] + [f"- {k}: {v}" for k, v in f.entrada.excluidas.items()]
+    if f.entrada.supuestos:
+        out += ["", "Supuestos:"] + [f"- {x}" for x in f.entrada.supuestos]
+    if f.avisos:
+        out += ["", "Avisos del motor:"] + [f"- {x}" for x in f.avisos]
+    if d.sensibilidad:
+        out += ["", "### Sensibilidad", "", "| Escenario | Caso | TIR CSI | VAN CSI | Payback | ¿Cliente peor? |",
+                "|---|---|---:|---:|---:|---|"]
+        for e in d.sensibilidad:
+            if e.ok:
+                pb = "-" if e.payback is None else f"{e.payback:.1f}".replace(".", ",")
+                cifras = f"{_pct_o(e.tir)} | {_n(e.van)} | {pb}"
+            else:
+                cifras = f"no se muestra (falla {', '.join(x.split(' ')[0] for x in e.fallas)}) | | "
+            peor = "-" if e.cliente_peor is None else ("sí" if e.cliente_peor else "no")
+            out.append(f"| {e.grupo} | {e.nombre} | {cifras} | {peor} |")
+    return out
+
+
 def markdown(d: Decision, titulo: str = "Decisión de relevar") -> str:
     s, p = d.semaforo, d.paquete
     out = [f"# {titulo}", "",
@@ -36,6 +75,7 @@ def markdown(d: Decision, titulo: str = "Decisión de relevar") -> str:
     for i, f in enumerate(d.faltantes, 1):
         out.append(f"| {i} | {f.nombre} | {f.sube_a or '-'} | {', '.join(f.medidas) or '-'} | "
                    f"{_n(f.ahorro_usd)} | {f.esfuerzo} |")
+    out += _financiero(d)
     if d.fichas_incompletas:
         out += ["", "## Fichas incompletas (no se cotizan)", ""]
         out += [f"- {k}: faltan {', '.join(v)}" for k, v in d.fichas_incompletas.items()]

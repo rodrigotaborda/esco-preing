@@ -80,6 +80,7 @@ class LineaBaseEnergetico:
     periodo: str
     detalle: Dict[str, float] = field(default_factory=dict)   # total por año o ventana usada
     avisos: List[str] = field(default_factory=list)
+    importe_con_iva: Optional[bool] = False   # None: [A CONFIRMAR] si los importes incluyen IVA
 
     @property
     def kwh(self) -> Dato:
@@ -148,7 +149,9 @@ def linea_base_energetico(registros: Sequence[RegistroConsumo], e: Energetico) -
     cant, per_c, det_c, av_c = _base(regs, "cantidad", e, f"{e.unidad}/año")
     imp, per_i, det_i, av_i = _base(regs, "importe", e, "$/año")
     periodo = per_c if per_c == per_i or not per_i else (f"cantidad {per_c}; importe {per_i}" if per_c else f"importe {per_i}")
-    return LineaBaseEnergetico(e, cant, imp, periodo, det_c or det_i, av_c + av_i)
+    iva = {r.con_iva for r in regs if r.importe is not None}
+    con_iva = True if iva == {True} else (False if iva <= {False} else None)
+    return LineaBaseEnergetico(e, cant, imp, periodo, det_c or det_i, av_c + av_i, con_iva)
 
 
 def registros_desde_facturas_ute(facturas) -> List[RegistroConsumo]:

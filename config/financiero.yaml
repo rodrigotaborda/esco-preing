@@ -1,0 +1,16 @@
+# Financiero (H5): sensibilidad que la app corre siempre (ref/docs/requerimientos.md).
+# Ningún valor se escribe en el código. null = [A CONFIRMAR].
+version: "financiero-v1 (2026-12-08)"
+
+sensibilidad:
+  ahorro_realizado: [1.0, 0.9, 0.8, 0.7, 0.6, 0.5]     # fracción del ahorro esperado
+  capex_aumento: [0.10, 0.20, 0.30]
+  opex_aumento: [0.20, 0.50]
+  retraso_obra_meses: 6        # el motor es anual: el primer año de cada medida cobra (12 - meses) / 12
+  # Los plazos salen de config/parametros.yaml (plazo_sensibilidad).
+  tipo_cambio_variacion:
+    valores: [-0.10, 0.10]
+    fuente: "sin fuente en los documentos: variación propuesta [A CONFIRMAR]"
+
+# Año de inicio de una medida sin dato: fin de obra (año 1), marcado como supuesto.
+anio_inicio_por_defecto: 1

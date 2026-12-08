@@ -8,6 +8,7 @@ App interna de pre-ingeniería ESCO hospitalaria (MVP) de CSI Ciemsa / CIEMSI. R
 |---|---|
 | `config/` | Parámetros únicos (`parametros.yaml`: TC, IVA, tasa, plazo, R7) y pliegos UTE por año |
 | `core/` | Núcleo de cálculo: todo número sale de acá |
+| `core/financiero/` | Paquete y línea base al motor ESCO, controles C1-C12, %CSI (dato o buscador), sensibilidad |
 | `core/financiero/_motor/` | Copia sin cambios del motor ESCO v1.0 (no se edita) |
 | `core/tarifa/` | Facturas UTE: lectura (PDF/CSV), reconstrucción contra el pliego, potencia, reactiva, curva 15 min, R6 |
 | `core/linea_base/` | Datos del sitio, consumos por energético (electricidad, combustibles, gas, agua) e indicadores |
@@ -37,7 +38,7 @@ Paquete de medidas (datos en `medidas.yaml`; formato en `core/medidas/lector.py`
 .\.venv\Scripts\python.exe scripts\medidas.py datos_locales\<cliente>\medidas.yaml datos_locales\<cliente>\medidas.md
 ```
 
-Decisión de relevar (mismo `medidas.yaml`, con `datos_presentes: [...]`):
+Decisión de relevar (mismo `medidas.yaml`, con `datos_presentes: [...]`; con el bloque `financiero:` corre también el motor y la sensibilidad):
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\decision.py datos_locales\<cliente>\medidas.yaml datos_locales\<cliente>\decision.md

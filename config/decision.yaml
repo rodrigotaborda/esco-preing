@@ -23,7 +23,7 @@ rangos:
 # Concentración: más de esta fracción del ahorro en una sola medida es una alerta (no cambia el color).
 concentracion_maxima: {valor: 0.5, fuente: "requerimientos y auditoría INOT ago-2026, regla 4"}
 
-# Semáforo, solo criterios técnicos. Los financieros (payback, escenario bajo, plazo mínimo) entran en H5.
+# Semáforo: criterios técnicos (H4) y financieros (H5, con el motor ESCO).
 semaforo:
   capex_sobre_ahorro:
     verde_hasta: 1.5
@@ -35,6 +35,16 @@ semaforo:
   ahorro_neto_minimo_usd:
     valor: 20000
     fuente: "Estimador red ASSE: ahorro neto mínimo 20.000 USD/año [estimado, sin validar]"
+  payback_csi_anios:
+    verde_hasta: 4
+    amarillo_hasta: 6
+    fuente: "Estimador red ASSE: payback hasta 4 años clase A [referencia CEPAL/Elenter], hasta 6 clase B [estimado, sin validar]"
+  plazo_minimo_anios:
+    valor: 8
+    fuente: "auditoría INOT ago-2026, regla 3: nunca menos de 8 años en un paquete mixto (propuesta; la valida Dirección)"
+  escenario_bajo:
+    fraccion_si_falta_minimo: 0.8
+    fuente: "VAN CSI >= 0 con el ahorro mínimo del paquete; si no está definido, con el 80% (auditoría INOT, regla 2)"
   certeza_minima:
     valor: null
     fuente: "requerimientos: certeza mínima para comprometer un relevamiento, a definir por Dirección [A CONFIRMAR]"

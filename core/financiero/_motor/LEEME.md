@@ -9,4 +9,5 @@
 - El resto del núcleo lo usa a través de `core/financiero` (H5), nunca directo desde la interfaz.
 - Los valores por defecto del motor (TC 41, tasa 11%, etc.) no se usan: `core.parametros.a_motor()`
   le pasa siempre los de `config/parametros.yaml`.
-- Controles: el motor implementa C1-C8 en Python. C9-C12 se agregan afuera del motor en H5.
+- Controles: el motor implementa C1-C8 en Python. C9-C12 se agregan afuera del motor, en
+  `core/financiero/corrida.py` (misma definición que la planilla espejo `build_excel.py`).
