@@ -9,9 +9,20 @@ App interna de pre-ingeniería ESCO hospitalaria (MVP) de CSI Ciemsa / CIEMSI. R
 | `config/` | Parámetros únicos (`parametros.yaml`: TC, IVA, tasa, plazo, R7) y pliegos UTE por año |
 | `core/` | Núcleo de cálculo: todo número sale de acá |
 | `core/financiero/_motor/` | Copia sin cambios del motor ESCO v1.0 (no se edita) |
+| `core/tarifa/` | Facturas UTE: lectura (PDF/CSV), reconstrucción contra el pliego, potencia, reactiva, curva 15 min, R6 |
+| `scripts/` | Herramientas de línea de comandos (p. ej. `reconstruir_facturas.py`: tabla factura por factura) |
 | `tests/` | Tests con datos sintéticos: corren siempre, también en GitHub |
-| `tests/locales/` | Tests con datos reales leídos de `ref/`: corren solo en la PC |
+| `tests/locales/` | Tests con datos reales leídos de `ref/` y `datos_locales/`: corren solo en la PC |
 | `ref/` | Documentos y casos reales. **No se sube a GitHub** |
+| `datos_locales/` | Transcripciones y salidas con datos de clientes. **No se sube a GitHub** |
+
+## Reconstruir facturas UTE
+
+```powershell
+.\.venv\Scripts\python.exe scripts\reconstruir_facturas.py datos_locales\<cliente>\facturas.csv datos_locales\<cliente>\reconstruccion.md
+```
+
+Acepta una planilla CSV, el JSON del script original o una carpeta con e-Facturas PDF (necesita `pdftotext`).
 
 ## Correr los tests (Windows, PowerShell)
 

@@ -6,3 +6,5 @@ __pycache__/
 .pytest_cache/
 # resultados esperados con datos reales de clientes (regla 15)
 tests/locales/*.yaml
+# transcripciones y salidas con datos reales de clientes (regla 15)
+datos_locales/

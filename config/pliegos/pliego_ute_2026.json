@@ -1,0 +1,69 @@
+{
+  "vigencia": "2026-01-01",
+  "fuente": "UTE, Pliego Tarifario vigente desde el 01/01/2026, Gerencia Análisis Tarifario. https://www.ute.com.uy/sites/default/files/docs/Pliego%20Tarifario%20Enero%202026.pdf",
+  "moneda": "UYU",
+  "precios_sin_iva": true,
+  "tramos_horarios": {
+    "punta": [18, 22],
+    "valle": [0, 7],
+    "llano": "resto",
+    "todos_los_dias": true,
+    "nota": "MC y GC: los cargos se distribuyen durante todos los días que integran la factura (pliego, sección 2)."
+  },
+  "tarifas": {
+    "MC1": {"nivel": "BT", "tension": "0,230-0,400 kV",
+            "e": {"valle": 2.632, "llano": 5.794, "punta": 13.182},
+            "p": {"punta_llano": 394.4, "valle": 20.9}, "fijo": 574.8,
+            "tramos_potencia": ["punta_llano", "valle"], "minimo_facturable_pc": 0.5,
+            "limites_pc": {"punta_llano_mayor_a": 40, "valle_menor_a": 250}},
+    "MC2": {"nivel": "MT", "tension": "6,4-15-22 kV",
+            "e": {"valle": 2.498, "llano": 5.377, "punta": 6.880},
+            "p": {"punta": 252.6, "llano": 209.5, "valle": 39.3}, "fijo": 1306.0,
+            "tramos_potencia": ["punta", "llano", "valle"], "minimo_facturable_pc": 1.0,
+            "limites_pc": {"punta_mayor_a": 40, "valle_menor_a": 250}},
+    "MC3": {"nivel": "AT", "tension": "31,5 kV",
+            "e": {"valle": 2.492, "llano": 5.323, "punta": 6.330},
+            "p": {"punta": 173.3, "llano": 127.9, "valle": 32.9}, "fijo": 1463.0,
+            "tramos_potencia": ["punta", "llano", "valle"], "minimo_facturable_pc": 1.0,
+            "limites_pc": {"punta_mayor_a": 40, "valle_menor_a": 250}},
+    "GC1": {"nivel": "BT", "tension": "0,230-0,400 kV",
+            "e": {"valle": 2.544, "llano": 4.583, "punta": 6.824},
+            "p": {"punta": 737.8, "llano": 317.6, "valle": 52.1}, "fijo": 5225.0,
+            "tramos_potencia": ["punta", "llano", "valle"], "minimo_facturable_pc": 1.0,
+            "limites_pc": {"valle_mayor_o_igual_a": 200}},
+    "GC2": {"nivel": "MT", "tension": "6,4-15-22 kV",
+            "e": {"valle": 2.543, "llano": 4.441, "punta": 5.453},
+            "p": {"punta": 356.2, "llano": 300.2, "valle": 60.1}, "fijo": 5539.0,
+            "tramos_potencia": ["punta", "llano", "valle"], "minimo_facturable_pc": 1.0,
+            "limites_pc": {"valle_mayor_o_igual_a": 200}},
+    "GC3": {"nivel": "AT", "tension": "31,5-63 kV",
+            "e": {"valle": 2.400, "llano": 3.944, "punta": 5.261},
+            "p": {"punta": 307.2, "llano": 186.2, "valle": 56.8}, "fijo": 10267.0,
+            "tramos_potencia": ["punta", "llano", "valle"], "minimo_facturable_pc": 1.0,
+            "limites_pc": {"valle_mayor_o_igual_a": 200}}
+  },
+  "cambios": [],
+  "excedente": {"limite": 0.30, "recargo_hasta_limite": 1.0, "recargo_sobre_limite": 3.0},
+  "reactiva": {
+    "coef_k2": 0.62, "coef_k2_adicional": 0.38, "umbral_adicional": 0.7,
+    "A_por_nivel": {"BT": 23, "MT": 18, "AT": 12},
+    "regimenes": [
+      {"desde": "2026-01-01", "nota": "Tarifa Reactiva, 'Hasta el 30 de junio de 2026', puntos 3.1 y 3.2",
+       "reglas": [
+         {"tarifas": ["MC1", "MC2", "MC3", "GC1", "GC2"], "ratio": "QI", "umbral": 0.426, "k1": true},
+         {"tarifas": ["GC3"], "ratio": "QI+QIV", "umbral": 0.329, "k1": false}
+       ]},
+      {"desde": "2026-07-01", "nota": "Tarifa Reactiva, 'Desde el 1 de julio de 2026', puntos 3.1, 3.2 y 3.3",
+       "reglas": [
+         {"tarifas": ["MC1"], "ratio": "QI", "umbral": 0.426, "k1": true},
+         {"tarifas": ["MC2", "MC3", "GC1", "GC2"], "ratio": "QI+QIV", "umbral": 0.329, "k1": true},
+         {"tarifas": ["GC3"], "ratio": "QI+QIV", "umbral": 0.329, "k1": false}
+       ]},
+      {"desde": "2026-12-01", "nota": "Tarifa Reactiva, 'Desde el 1 de diciembre de 2026', puntos 3 y 4",
+       "reglas": [
+         {"tarifas": ["MC1"], "ratio": "QI", "umbral": 0.426, "k1": true},
+         {"tarifas": ["MC2", "MC3", "GC1", "GC2", "GC3"], "ratio": "QI+QIV", "umbral": 0.329, "k1": false}
+       ]}
+    ]
+  }
+}
