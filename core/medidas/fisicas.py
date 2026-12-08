@@ -260,6 +260,7 @@ class Declarada(Medida):
     linea_base_cerrada: Optional[bool] = None
     tope: Optional[Dato] = None
     variables_ajuste: List[str] = field(default_factory=list)
+    estimacion: str = "fisica_datos"    # o "porcentaje_gasto" (indicador x gasto anual)
     clave = "declarada"
 
     def calcular(self, ctx: Contexto, inter: Interacciones) -> Resultado:
@@ -279,6 +280,7 @@ class MedidaR7(Medida):
     nombre: str = ""
     ahorro_estimado: Dato = field(default_factory=lambda: Dato.a_confirmar("$/año"))
     clave = "r7"
+    estimacion = "r7"
 
     def calcular(self, ctx: Contexto, inter: Interacciones) -> Resultado:
         p = ctx.parametros

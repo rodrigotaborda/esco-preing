@@ -1,0 +1,53 @@
+# Certeza y semáforo (H4). Ningún umbral se escribe en el código: se lee de acá.
+# null = [A CONFIRMAR]: el criterio no decide y la app lo muestra como pendiente.
+version: "decision-v1 (2026-12-08)"
+
+# Niveles de información (requerimientos, "Avanzar con información incompleta").
+# La referencia AACE es solo texto para mostrar: el rango del paquete sale de las medidas.
+niveles:
+  N1: {requiere: [facturas_12], clase: "Clase 5", referencia: "-20/-30% a +30/+50% [referencia ASTM E2516 / AACE]"}
+  N2: {requiere: [facturas_12, combustibles, curva_15min], clase: "Clase 5 a 4", referencia: "entre clase 5 y 4 [estimado]"}
+  N3: {requiere: [facturas_12, combustibles, curva_15min, equipos, mantenimiento, planos_fotos], clase: "Clase 4", referencia: "-10/-20% a +20/+30% [referencia ASTM E2516 / AACE]"}
+  N4: {requiere: [facturas_12, combustibles, curva_15min, equipos, mantenimiento, planos_fotos, relevamiento], clase: "Clase 3", referencia: "-5/-15% a +10/+20% [referencia ASTM E2516 / AACE]"}
+
+# Regla de certeza v1: rango del ahorro según cómo se estimó la medida (fracción del esperado).
+# null en una tarifaria con facturas = se usa el rango que calcula la propia medida
+# (potencia: de la PC prudente a la mediana; reactiva: mínimo = máximo).
+rangos:
+  tarifaria_facturas: {rango: null, fuente: "regla de certeza v1: a definir por Ingeniería [A CONFIRMAR]"}
+  tarifaria_sin_facturas: {rango: [0.0, 0.0], fuente: "R6: sin 12 facturas el ahorro es 0"}
+  fisica_datos: {rango: null, fuente: "regla de certeza v1: a definir por Ingeniería [A CONFIRMAR]"}
+  r7: {rango: parametros, fuente: "R7: rango de config/parametros.yaml"}
+  porcentaje_gasto: {rango: parametros, fuente: "regla de certeza v1: el de R7 como mínimo"}
+
+# Concentración: más de esta fracción del ahorro en una sola medida es una alerta (no cambia el color).
+concentracion_maxima: {valor: 0.5, fuente: "requerimientos y auditoría INOT ago-2026, regla 4"}
+
+# Semáforo, solo criterios técnicos. Los financieros (payback, escenario bajo, plazo mínimo) entran en H5.
+semaforo:
+  capex_sobre_ahorro:
+    verde_hasta: 1.5
+    rojo_desde: 2.0
+    fuente: "auditoría INOT ago-2026, regla 1 (propuesta; la valida Dirección)"
+  ahorro_creible:
+    minimo: 0.8
+    fuente: "auditoría INOT ago-2026, regla 2: fracción del ahorro esperado en medidas cotizables con rango (propuesta; la valida Dirección)"
+  ahorro_neto_minimo_usd:
+    valor: 20000
+    fuente: "Estimador red ASSE: ahorro neto mínimo 20.000 USD/año [estimado, sin validar]"
+  certeza_minima:
+    valor: null
+    fuente: "requerimientos: certeza mínima para comprometer un relevamiento, a definir por Dirección [A CONFIRMAR]"
+
+# Datos que el cliente puede mandar. esfuerzo: bajo, medio o alto (desempate de la lista de faltantes).
+# medidas: claves de medidas que ese dato habilita o angosta.
+datos:
+  facturas_12: {nombre: "12 facturas UTE consecutivas de cada cuenta", esfuerzo: bajo, medidas: [potencia, reactiva, ofertas]}
+  datos_generales: {nombre: "Datos generales del sitio (superficie, camas, horarios)", esfuerzo: bajo, medidas: []}
+  combustibles: {nombre: "Compras de combustibles y gas de 12 meses", esfuerzo: bajo, medidas: [bomba_calor]}
+  curva_15min: {nombre: "Curva de carga de 15 minutos (UTE)", esfuerzo: medio, medidas: [fv]}
+  equipos: {nombre: "Inventario de equipos (climatización, motores, luminarias)", esfuerzo: medio, medidas: [variadores, led, declarada]}
+  mantenimiento: {nombre: "Contratos y costos de mantenimiento", esfuerzo: medio, medidas: []}
+  planos_fotos: {nombre: "Planos y fotos de salas de máquinas y cubiertas", esfuerzo: medio, medidas: [fv, osmosis]}
+  cotizacion: {nombre: "Presupuesto o cotización de la medida", esfuerzo: alto, medidas: [r7]}
+  relevamiento: {nombre: "Relevamiento in situ", esfuerzo: alto, medidas: []}

@@ -42,3 +42,17 @@ def test_por_medida(caso):
         assert lineas[mid].ahorro_usd.valor == pytest.approx(valor, abs=1), mid
     assert sorted(m for m, l in lineas.items() if not l.cuenta) == sorted(esp["no_cuentan"])
     assert sorted(r.no_cotizables) == sorted(esp["no_cotizables"])
+
+
+def test_decision(caso):
+    from core.decision.evaluacion import evaluar
+    esp = caso[0]
+    medidas, ctx, fijos, resto = leer_paquete(RAIZ / esp["medidas"])
+    dec = evaluar(medidas, ctx, fijos, resto.get("datos_presentes", []))
+    e = esp["decision"]
+    assert dec.nivel == e["nivel"]
+    assert dec.semaforo.color == e["semaforo"]
+    pot = next(r for r in dec.rangos.values() if r.tipo == "tarifaria_facturas" and r.esperado.valor > 0)
+    assert pot.minimo.valor == pytest.approx(e["potencia_min"], abs=1)
+    assert pot.maximo.valor == pytest.approx(e["potencia_max"], abs=1)
+    assert dec.ahorro_min.falta                    # físicas sin rango definido por Ingeniería

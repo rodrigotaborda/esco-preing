@@ -19,9 +19,8 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence
 
 from core.origen import Dato
+from core.decision.config import cargar_decision
 from core.medidas.base import Contexto, Interacciones, Medida, Resultado, peor
-
-UMBRAL_CONCENTRACION = 0.5   # requerimientos: más del 50% del ahorro en una medida es una alerta
 
 
 @dataclass(frozen=True)
@@ -38,6 +37,8 @@ class LineaPaquete:
     ahorro_usd: Dato        # USD/año en la base de IVA del cliente, después de interacciones
     cuenta: bool            # False: eventual o no se suma por grupo
     motivo: str = ""
+    ahorro_min_usd: Optional[Dato] = None   # rango que calcula la propia medida, en la misma base
+    ahorro_max_usd: Optional[Dato] = None
 
 
 @dataclass
@@ -58,7 +59,7 @@ class ResultadoPaquete:
         return [l.resultado.ficha.id for l in self.lineas if l.resultado.ficha.campos_faltantes()]
 
 
-def _sumar(datos: Sequence[Dato], unidad: str, que: str) -> Dato:
+def sumar_datos(datos: Sequence[Dato], unidad: str, que: str) -> Dato:
     falta = [d for d in datos if d.falta]
     if falta:
         return Dato.a_confirmar(unidad, f"{que}: falta {falta[0].fuente or falta[0].unidad}")
@@ -88,6 +89,7 @@ def calcular_paquete(medidas: Sequence[Medida], ctx: Contexto,
         inter.sumar(r)
         resultados.append(r)
 
+    cero = Dato(0.0, "$/año", "calculado", "alta")
     lineas = []
     mejor_de_grupo: Dict[str, Resultado] = {}
     for r in resultados:
@@ -102,22 +104,24 @@ def calcular_paquete(medidas: Sequence[Medida], ctx: Contexto,
             cuenta, motivo = False, "eventual: no entra al ahorro recurrente"
         elif r.grupo_no_suma and mejor_de_grupo.get(r.grupo_no_suma) is not r:
             cuenta, motivo = False, f"grupo '{r.grupo_no_suma}': no se suma, cuenta el ahorro mayor"
-        lineas.append(LineaPaquete(r, a, cuenta, motivo))
+        lineas.append(LineaPaquete(r, a, cuenta, motivo,
+                                   None if r.ahorro_min is None else usd(r, r.ahorro_min, cero),
+                                   None if r.ahorro_max is None else usd(r, r.ahorro_max, cero)))
         r.ficha.ahorro_esperado = r.ahorro_total
         r.ficha.ahorro_min, r.ficha.ahorro_max = r.ahorro_min, r.ahorro_max
         if r.ficha.campos_faltantes():
             avisos.append(f"{r.ficha.id}: no se cotiza, faltan {', '.join(r.ficha.campos_faltantes())}")
 
     cuentan = [l for l in lineas if l.cuenta]
-    capex = _sumar([l.resultado.ficha.capex for l in lineas] + [c.capex for c in costos_fijos], "USD", "CAPEX total")
-    opex = _sumar([l.resultado.ficha.opex for l in lineas] + [c.opex for c in costos_fijos], "USD/año", "OPEX total")
-    ahorro = _sumar([l.ahorro_usd for l in cuentan], "USD/año", f"ahorro bruto ({base_iva})")
-    cero = Dato(0.0, "$/año", "calculado", "alta")
-    a_min = _sumar([usd(l.resultado, l.resultado.ahorro_min, cero) for l in cuentan], "USD/año", "ahorro mínimo")
-    a_max = _sumar([usd(l.resultado, l.resultado.ahorro_max, cero) for l in cuentan], "USD/año", "ahorro máximo")
-    if not ahorro.falta and ahorro.valor > 0:
+    capex = sumar_datos([l.resultado.ficha.capex for l in lineas] + [c.capex for c in costos_fijos], "USD", "CAPEX total")
+    opex = sumar_datos([l.resultado.ficha.opex for l in lineas] + [c.opex for c in costos_fijos], "USD/año", "OPEX total")
+    ahorro = sumar_datos([l.ahorro_usd for l in cuentan], "USD/año", f"ahorro bruto ({base_iva})")
+    a_min = sumar_datos([usd(l.resultado, l.resultado.ahorro_min, cero) for l in cuentan], "USD/año", "ahorro mínimo")
+    a_max = sumar_datos([usd(l.resultado, l.resultado.ahorro_max, cero) for l in cuentan], "USD/año", "ahorro máximo")
+    umbral = cargar_decision()["concentracion_maxima"]["valor"]
+    if not ahorro.falta and ahorro.valor > 0 and umbral is not None:
         for l in cuentan:
-            if not l.ahorro_usd.falta and l.ahorro_usd.valor / ahorro.valor > UMBRAL_CONCENTRACION:
+            if not l.ahorro_usd.falta and l.ahorro_usd.valor / ahorro.valor > umbral:
                 avisos.append(f"Concentración: {l.resultado.ficha.id} es el "
                               f"{l.ahorro_usd.valor / ahorro.valor:.0%} del ahorro")
     for l in lineas:

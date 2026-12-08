@@ -34,6 +34,7 @@ class PotenciaContratada(Medida):
     capex: Optional[Dato] = None
     clave = "potencia"
     fase = 2
+    estimacion = "tarifaria"
 
     def calcular(self, ctx: Contexto, inter: Interacciones) -> Resultado:
         notas: List[str] = []
@@ -85,6 +86,7 @@ class Reactiva(Medida):
     opex: Dato = field(default_factory=lambda: Dato.a_confirmar("USD/año", "mantenimiento del banco"))
     clave = "reactiva"
     fase = 3
+    estimacion = "tarifaria"
 
     def calcular(self, ctx: Contexto, inter: Interacciones) -> Resultado:
         ok, motivo, ultimas = r6(ctx.facturas)
@@ -122,6 +124,7 @@ class OfertasOportunidad(Medida):
     id: str = "ofertas"
     ahorro_eventual: Dato = field(default_factory=lambda: Dato.a_confirmar("$/año"))
     clave = "ofertas"
+    estimacion = "tarifaria"
 
     def calcular(self, ctx: Contexto, inter: Interacciones) -> Resultado:
         ficha = Ficha(self.id, "con incertidumbre", "ofertas puntuales de UTE", "facturas", True,

@@ -11,6 +11,7 @@ App interna de pre-ingeniería ESCO hospitalaria (MVP) de CSI Ciemsa / CIEMSI. R
 | `core/financiero/_motor/` | Copia sin cambios del motor ESCO v1.0 (no se edita) |
 | `core/tarifa/` | Facturas UTE: lectura (PDF/CSV), reconstrucción contra el pliego, potencia, reactiva, curva 15 min, R6 |
 | `core/linea_base/` | Datos del sitio, consumos por energético (electricidad, combustibles, gas, agua) e indicadores |
+| `core/decision/` | Nivel N1-N4, rango por medida (regla de certeza v1), datos faltantes en orden y semáforo; umbrales en `config/decision.yaml` |
 | `core/medidas/` | Una clase por medida con su ficha de 12 campos, CAPEX (cotización, rubrado o R7) y paquete con interacciones |
 | `scripts/` | Herramientas de línea de comandos (p. ej. `reconstruir_facturas.py`: tabla factura por factura) |
 | `tests/` | Tests con datos sintéticos: corren siempre, también en GitHub |
@@ -34,6 +35,12 @@ Paquete de medidas (datos en `medidas.yaml`; formato en `core/medidas/lector.py`
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\medidas.py datos_locales\<cliente>\medidas.yaml datos_locales\<cliente>\medidas.md
+```
+
+Decisión de relevar (mismo `medidas.yaml`, con `datos_presentes: [...]`):
+
+```powershell
+.\.venv\Scripts\python.exe scripts\decision.py datos_locales\<cliente>\medidas.yaml datos_locales\<cliente>\decision.md
 ```
 
 `reconstruir_facturas.py` acepta una planilla CSV, el JSON del script original o una carpeta con e-Facturas PDF (necesita `pdftotext`).

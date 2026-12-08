@@ -106,9 +106,11 @@ class Resultado:
 
 
 class Medida:
-    """Base de todas las medidas. fase: 1 físicas, 2 potencia, 3 reactiva (orden de las interacciones)."""
+    """Base de todas las medidas. fase: 1 físicas, 2 potencia, 3 reactiva (orden de las interacciones).
+    estimacion: cómo se estima el ahorro, para la regla de certeza v1 (core/decision/certeza.py)."""
     clave = ""
     fase = 1
+    estimacion = "fisica_datos"
 
     def calcular(self, ctx: Contexto, inter: Interacciones) -> Resultado:
         raise NotImplementedError
