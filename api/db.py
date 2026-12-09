@@ -5,13 +5,16 @@ Tablas:
   archivos        id, sitio_id, nombre, tipo, ruta, subido
   estimaciones    id, sitio_id, fecha, versiones (JSON), carga (JSON), resultado (JSON)
   relevamientos   estimacion_id, medida_id, ahorro_real_usd, fuente, fecha
-Cada estimación guarda la carga y las versiones con que se hizo: se puede reproducir.
+Cada estimación guarda la carga, las versiones con que se hizo y una copia de las planillas que usó
+(sitios/<id>/estimaciones/<eid>/): se puede reproducir aunque después se suba otro CSV.
+Los archivos "otro" van a sitios/<id>/otros/ y nunca pisan las planillas ni a otro archivo.
 """
 from __future__ import annotations
 
 import datetime as dt
 import json
 import os
+import shutil
 import sqlite3
 from pathlib import Path
 from typing import List, Optional
@@ -57,6 +60,28 @@ class Base:
         p = self.carpeta / "sitios" / str(sitio_id)
         p.mkdir(parents=True, exist_ok=True)
         return p
+
+    def ruta_libre(self, sitio_id: int, subcarpeta: str, nombre: str) -> str:
+        """Ruta relativa a la carpeta del sitio que no pisa nada (nombre, nombre_2, nombre_3, ...)."""
+        base = self.carpeta_sitio(sitio_id) / subcarpeta
+        base.mkdir(parents=True, exist_ok=True)
+        stem, suf = Path(nombre).stem, Path(nombre).suffix
+        candidato, i = nombre, 1
+        while (base / candidato).exists():
+            i += 1
+            candidato = f"{stem}_{i}{suf}"
+        return f"{subcarpeta}/{candidato}"
+
+    def carpeta_estimacion(self, sitio_id: int, eid: int) -> Path:
+        return self.carpeta_sitio(sitio_id) / "estimaciones" / str(eid)
+
+    def archivar_planillas(self, sitio_id: int, eid: int, nombres) -> None:
+        """Copia las planillas que usó la estimación, para reproducirla tal cual."""
+        destino = self.carpeta_estimacion(sitio_id, eid)
+        destino.mkdir(parents=True, exist_ok=True)
+        for n in nombres:
+            if n and (self.carpeta_sitio(sitio_id) / n).exists():
+                shutil.copy2(self.carpeta_sitio(sitio_id) / n, destino / n)
 
     # ---- sitios
     def crear_sitio(self, nombre: str, carga: dict) -> int:

@@ -109,7 +109,8 @@ async def subir_archivo(sitio_id: int, tipo: str = Form(...), archivo: UploadFil
     s = _sitio(b, sitio_id)
     if tipo not in TIPOS_ARCHIVO:
         raise HTTPException(422, f"tipo debe ser uno de {list(TIPOS_ARCHIVO)}")
-    nombre = TIPOS_ARCHIVO[tipo] or re.sub(r"[^\w.\- ]", "_", archivo.filename or "archivo")
+    nombre = TIPOS_ARCHIVO[tipo] or b.ruta_libre(sitio_id, "otros",
+                                                 re.sub(r"[^\w.\- ]", "_", archivo.filename or "archivo"))
     destino = b.carpeta_sitio(sitio_id) / nombre
     destino.write_bytes(await archivo.read())
     b.agregar_archivo(sitio_id, archivo.filename or nombre, tipo, nombre)
@@ -144,7 +145,22 @@ def evaluar_sitio(sitio_id: int):
     except TextoProhibido as err:
         raise HTTPException(422, str(err))
     eid = b.guardar_estimacion(sitio_id, versiones(), s["carga"], res)
+    b.archivar_planillas(sitio_id, eid, [s["carga"].get("facturas_ute"), s["carga"].get("consumos")])
     return {"estimacion_id": eid, "resultado": res}
+
+
+@app.post("/estimaciones/{eid}/reproducir")
+def reproducir(eid: int):
+    """Vuelve a calcular una estimación con su carga y sus planillas archivadas y dice si da lo mismo.
+    Si la configuración cambió desde entonces, puede no dar igual: lo dice versiones_actuales_iguales."""
+    b = base()
+    e = _estimacion(b, eid)
+    try:
+        dec, lb = evaluar_carga(e["carga"], b.carpeta_estimacion(e["sitio_id"], eid))
+    except (ValueError, KeyError, FileNotFoundError) as err:
+        raise HTTPException(422, f"No se pudo reproducir: {err}")
+    res = resumen(dec, lb, {m.get("id"): m.get("cuenta") for m in e["carga"].get("medidas") or []})
+    return {"igual": res == e["resultado"], "versiones_actuales_iguales": e["versiones"] == versiones()}
 
 
 @app.get("/estimaciones")
