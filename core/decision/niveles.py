@@ -12,8 +12,10 @@ from core.decision.config import NIVELES
 
 
 def datos_presentes(facturas=(), otros: Iterable[str] = ()) -> Set[str]:
+    """Las 12 facturas cuentan como presentes si cada cuenta UTE del sitio tiene sus 12 (R6)."""
     presentes = set(otros) - {"facturas_12"}
-    if r6(list(facturas))[0]:
+    cuentas = {f.cuenta for f in facturas}
+    if cuentas and all(r6([f for f in facturas if f.cuenta == c])[0] for c in cuentas):
         presentes.add("facturas_12")
     return presentes
 

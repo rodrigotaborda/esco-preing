@@ -90,8 +90,14 @@ def leer_paquete(ruta: Path | str, parametros: Optional[Parametros] = None
                  ) -> Tuple[List[Medida], Contexto, List[CostoFijo], dict]:
     """(medidas, contexto, costos fijos, resto del YAML: p. ej. valores de referencia)."""
     ruta = Path(ruta)
+    return paquete_desde_dict(yaml.safe_load(ruta.read_text(encoding="utf-8")), ruta.parent, parametros)
+
+
+def paquete_desde_dict(d: dict, carpeta: Path | str, parametros: Optional[Parametros] = None
+                       ) -> Tuple[List[Medida], Contexto, List[CostoFijo], dict]:
+    """Igual que leer_paquete, con el contenido ya leído; las planillas se buscan en 'carpeta'."""
+    ruta = Path(carpeta) / "_"
     p = parametros or cargar()
-    d = yaml.safe_load(ruta.read_text(encoding="utf-8"))
     facturas = []
     if d.get("facturas_ute"):
         facturas = leer_facturas_csv(ruta.parent / d["facturas_ute"], d.get("facturas_origen", "foto transcripta"))

@@ -14,6 +14,9 @@ App interna de pre-ingeniería ESCO hospitalaria (MVP) de CSI Ciemsa / CIEMSI. R
 | `core/linea_base/` | Datos del sitio, consumos por energético (electricidad, combustibles, gas, agua) e indicadores |
 | `core/decision/` | Nivel N1-N4, rango por medida (regla de certeza v1), datos faltantes en orden y semáforo; umbrales en `config/decision.yaml` |
 | `core/medidas/` | Una clase por medida con su ficha de 12 campos, CAPEX (cotización, rubrado o R7) y paquete con interacciones |
+| `core/exportes/` | Excel (formato CSI) y Word de pre-análisis; ninguno sale si tiene un término prohibido |
+| `api/` | API (FastAPI) y base de sitios en SQLite: guarda cada estimación con la versión de configuración y el relevamiento |
+| `ui/` | Pantallas (Streamlit): solo muestran y mandan datos a la API, no calculan |
 | `scripts/` | Herramientas de línea de comandos (p. ej. `reconstruir_facturas.py`: tabla factura por factura) |
 | `tests/` | Tests con datos sintéticos: corren siempre, también en GitHub |
 | `tests/locales/` | Tests con datos reales leídos de `ref/` y `datos_locales/`: corren solo en la PC |
@@ -45,6 +48,24 @@ Decisión de relevar (mismo `medidas.yaml`, con `datos_presentes: [...]`; con el
 ```
 
 `reconstruir_facturas.py` acepta una planilla CSV, el JSON del script original o una carpeta con e-Facturas PDF (necesita `pdftotext`).
+
+## Usar la app (Windows, PowerShell)
+
+Dos ventanas, desde la carpeta del proyecto. Primero la API:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn api.main:app --port 8000
+```
+
+Después las pantallas (se abren en http://localhost:8501):
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run ui/app.py
+```
+
+Pasos: 1. Sitio (con "no sé" en cada dato), 2. Facturas y archivos, 3. Medidas (potencia y reactiva por cuenta UTE),
+4. Financiero, 5. Resultado (semáforo, rangos, financiero, sensibilidad, faltantes), 6. Exportes (Excel y Word),
+7. Base de sitios (relevamiento y desvío por medida). La base y los archivos quedan en `datos_locales/app/` (no se sube).
 
 ## Correr los tests (Windows, PowerShell)
 

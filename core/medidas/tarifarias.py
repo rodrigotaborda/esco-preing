@@ -17,6 +17,16 @@ from core.medidas.ficha import Ficha, Riesgo
 CERO_CAPEX = Dato(0.0, "USD", "calculado", "alta", "sin inversión")
 
 
+def _facturas_y_tarifa(ctx: Contexto, cuenta: Optional[str]):
+    """Facturas de la cuenta (todas si no se indica) y tarifa: la de las facturas de esa cuenta o la del sitio.
+    Un sitio con varias cuentas analiza potencia y reactiva cuenta por cuenta (R6 no mezcla cuentas)."""
+    if cuenta is None:
+        return list(ctx.facturas), ctx.tarifa_ute
+    fs = [f for f in ctx.facturas if f.cuenta == cuenta]
+    tarifas = {f.tarifa for f in fs}
+    return fs, (tarifas.pop() if len(tarifas) == 1 else ctx.tarifa_ute)
+
+
 def _sumar_kw(f: FacturaUTE, kw: Dict[str, float], tramos_potencia) -> FacturaUTE:
     """Factura con la potencia medida aumentada por las medidas que suman kW (bomba de calor, bombeo)."""
     pmax = dict(f.pmax)
@@ -30,6 +40,7 @@ def _sumar_kw(f: FacturaUTE, kw: Dict[str, float], tramos_potencia) -> FacturaUT
 @dataclass
 class PotenciaContratada(Medida):
     id: str = "potencia"
+    cuenta: Optional[str] = None          # cuenta UTE; None = todas las facturas del sitio
     reserva_kw: Dict[str, float] = field(default_factory=dict)   # reserva estratégica por tramo
     capex: Optional[Dato] = None
     clave = "potencia"
@@ -38,8 +49,9 @@ class PotenciaContratada(Medida):
 
     def calcular(self, ctx: Contexto, inter: Interacciones) -> Resultado:
         notas: List[str] = []
-        ok, motivo, ultimas = r6(ctx.facturas)
-        t = tarifa(ctx.pliego, ctx.tarifa_ute) if ctx.tarifa_ute else None
+        facturas_c, tarifa_c = _facturas_y_tarifa(ctx, self.cuenta)
+        ok, motivo, ultimas = r6(facturas_c)
+        t = tarifa(ctx.pliego, tarifa_c) if tarifa_c else None
         capex = capex_medida(self.capex, None) if self.capex else CERO_CAPEX
         ficha = Ficha(
             id=self.id, categoria="directa", driver="potencia contratada por tramo contra máximos medidos",
@@ -82,6 +94,7 @@ class PotenciaContratada(Medida):
 @dataclass
 class Reactiva(Medida):
     id: str = "reactiva"
+    cuenta: Optional[str] = None
     capex: Optional[Dato] = None
     opex: Dato = field(default_factory=lambda: Dato.a_confirmar("USD/año", "mantenimiento del banco"))
     clave = "reactiva"
@@ -89,7 +102,8 @@ class Reactiva(Medida):
     estimacion = "tarifaria"
 
     def calcular(self, ctx: Contexto, inter: Interacciones) -> Resultado:
-        ok, motivo, ultimas = r6(ctx.facturas)
+        facturas_c, _ = _facturas_y_tarifa(ctx, self.cuenta)
+        ok, motivo, ultimas = r6(facturas_c)
         notas = []
         facturas = list(ultimas)
         gen = {t: v for t, v in inter.kwh_generado.items() if v}
@@ -98,7 +112,7 @@ class Reactiva(Medida):
             facturas = [dataclasses.replace(f, kwh={t: max(0.0, k - gen.get(t, 0.0) / 12) for t, k in f.kwh.items()})
                         for f in ultimas]
             notas.append(f"Reactiva recalculada con la generación FV descontada ({gen} kWh/año, repartida por mes)")
-        rx = analizar_reactiva(facturas if ok else ctx.facturas, ctx.fecha)
+        rx = analizar_reactiva(facturas if ok else facturas_c, ctx.fecha)
         capex = capex_medida(self.capex, None)
         ficha = Ficha(
             id=self.id, categoria="directa", driver="cociente de energía reactiva sobre activa",

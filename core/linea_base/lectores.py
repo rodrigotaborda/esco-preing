@@ -45,11 +45,16 @@ def leer_consumos_csv(ruta: Path | str) -> List[RegistroConsumo]:
 
 def leer_sitio(ruta: Path | str) -> Tuple[Sitio, List[RegistroConsumo]]:
     ruta = Path(ruta)
-    d = yaml.safe_load(ruta.read_text(encoding="utf-8"))
+    return sitio_desde_dict(yaml.safe_load(ruta.read_text(encoding="utf-8")), ruta.parent, ruta.name)
+
+
+def sitio_desde_dict(d: dict, carpeta: Path | str, nombre_origen: str = "sitio") -> Tuple[Sitio, List[RegistroConsumo]]:
+    """Igual que leer_sitio, con el contenido ya leído; las planillas se buscan en 'carpeta'."""
+    carpeta = Path(carpeta)
     datos = {}
     for clave, v in (d.get("datos") or {}).items():
         if clave not in CAMPOS_SITIO:
-            raise ValueError(f"{ruta.name}: dato de sitio desconocido '{clave}'")
+            raise ValueError(f"{nombre_origen}: dato de sitio desconocido '{clave}'")
         if v is None or v.get("valor") is None:
             continue   # queda [A CONFIRMAR]
         datos[clave] = Dato(float(v["valor"]), CAMPOS_SITIO[clave], v["origen"], v["confianza"], v.get("fuente", ""))
@@ -57,7 +62,7 @@ def leer_sitio(ruta: Path | str) -> Tuple[Sitio, List[RegistroConsumo]]:
                   horarios=[Horario(**h) for h in d.get("horarios") or []], no_usa=list(d.get("no_usa") or []))
     registros: List[RegistroConsumo] = []
     if d.get("consumos"):
-        registros += leer_consumos_csv(ruta.parent / d["consumos"])
+        registros += leer_consumos_csv(carpeta / d["consumos"])
     if d.get("facturas_ute"):
-        registros += registros_desde_facturas_ute(leer_facturas_csv(ruta.parent / d["facturas_ute"]))
+        registros += registros_desde_facturas_ute(leer_facturas_csv(carpeta / d["facturas_ute"]))
     return sitio, registros
