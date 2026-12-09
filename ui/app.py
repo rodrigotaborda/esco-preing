@@ -60,9 +60,9 @@ def editor_dato(clave: str, actual: dict | None, unidad: str, cat: dict, ayuda: 
     valor = c1.number_input(f"{clave} ({unidad})" if unidad else clave, value=float(actual.get("valor") or 0.0),
                             disabled=no_se, key=k(f"v_{clave}"), help=ayuda or None, format="%.4g")
     origen = c3.selectbox("origen", cat["origenes"], key=k(f"o_{clave}"),
-                          index=cat["origenes"].index(actual.get("origen", "real")))
+                          index=cat["origenes"].index(actual.get("origen", "estimado")))
     conf = c4.selectbox("confianza", cat["confianzas"], key=k(f"c_{clave}"),
-                        index=cat["confianzas"].index(actual.get("confianza", "media")))
+                        index=cat["confianzas"].index(actual.get("confianza", "baja")))
     fuente = c5.text_input("fuente", value=actual.get("fuente", ""), key=k(f"f_{clave}"))
     if no_se:
         return {"valor": None, "origen": "estimado", "confianza": "baja", "fuente": fuente or "no sé (cliente)"}
@@ -196,17 +196,19 @@ with t_med:
     st.markdown("**Costos fijos del proyecto** (ingeniería, instrumentos, ingeniero, mantenimiento)")
     fijos = carga.setdefault("costos_fijos", [])
     for c in fijos:
-        st.write(f"- {c['nombre']}: CAPEX {usd(v(c['capex']))}, OPEX {usd(v(c['opex']))}")
-    with st.form(k("fijo")):
-        nom = st.text_input("Nombre del costo")
-        cap = st.number_input("CAPEX (USD)", value=0.0)
-        opx = st.number_input("OPEX (USD/año)", value=0.0)
-        fte = st.text_input("Fuente")
-        if st.form_submit_button("Agregar costo fijo") and nom:
-            fijos.append({"nombre": nom, "capex": {"valor": cap, "origen": "estimado", "confianza": "media", "fuente": fte},
-                          "opex": {"valor": opx, "origen": "estimado", "confianza": "media", "fuente": fte}})
-            guardar(carga)
-            st.rerun()
+        st.markdown(f"- {c['nombre']}: CAPEX {usd(v(c['capex']))}, OPEX {usd(v(c['opex']))}")
+    # sin st.form: dentro de un formulario, destildar "no sé" no habilita el número hasta enviar
+    nom = st.text_input("Nombre del costo", key=k("fijo_nombre"))
+    st.caption("\"no sé\" deja el valor [A CONFIRMAR]: nunca se guarda 0 por no saber")
+    cap = editor_dato("fijo_capex", None, "USD", cat)
+    opx = editor_dato("fijo_opex", None, "USD/año", cat)
+    if st.button("Agregar costo fijo", key=k("agregar_fijo")) and nom.strip():
+        fijos.append({"nombre": nom.strip(), "capex": cap, "opex": opx})
+        guardar(carga)
+        for campo in ("fijo_nombre",) + tuple(f"{p}_fijo_{x}" for p in ("ns", "v", "o", "c", "f")
+                                               for x in ("capex", "opex")):
+            st.session_state.pop(k(campo), None)
+        st.rerun()
 
 # ------------------------------------------------------------------ 4. financiero
 with t_fin:

@@ -103,3 +103,34 @@ def test_resultado_es_del_sitio_elegido_y_avisa_version(cli, monkeypatch):
     assert not at.exception
     assert "PC-A" in str([d.value for d in at.dataframe])
     assert "otra versión" in _textos(at)
+
+
+# ---------- hallazgo 8: lo que no se sabe queda [A CONFIRMAR], nunca 0 ----------
+
+def test_costo_fijo_con_no_se_queda_a_confirmar(cli):
+    sid = _sitio(cli, "Sitio A", 1000, "fA")
+    at = _app(sid)
+    k = lambda n: f"s{sid}_{n}"  # noqa: E731  (misma regla de claves que ui/app.py)
+    at.text_input(key=k("fijo_nombre")).set_value("Ingeniería")
+    at.checkbox(key=k("ns_fijo_capex")).check()                 # CAPEX: no sé
+    at.checkbox(key=k("ns_fijo_opex")).uncheck().run()          # OPEX: se sabe (habilita el número)
+    at.number_input(key=k("v_fijo_opex")).set_value(5000.0)
+    at.selectbox(key=k("o_fijo_opex")).set_value("externo")
+    at.selectbox(key=k("c_fijo_opex")).set_value("alta")
+    at.text_input(key=k("f_fijo_opex")).set_value("cotización sintética")
+    (b,) = [b for b in at.button if b.label == "Agregar costo fijo"]
+    b.click().run()
+    assert not at.exception
+    (c,) = cli.get(f"/sitios/{sid}").json()["carga"]["costos_fijos"]
+    assert c["nombre"] == "Ingeniería"
+    assert c["capex"]["valor"] is None                         # nunca 0
+    assert (c["opex"]["valor"], c["opex"]["origen"], c["opex"]["confianza"], c["opex"]["fuente"]) == \
+        (5000.0, "externo", "alta", "cotización sintética")
+    assert "CAPEX [A CONFIRMAR]" in " ".join(m.value for m in at.markdown)
+
+
+def test_dato_sin_valor_al_destildar_no_se_no_arranca_como_real(cli):
+    sid = _sitio(cli, "Sitio A", 1000, "fA")
+    at = _app(sid)
+    assert at.selectbox(key=f"s{sid}_o_camas").value == "estimado"
+    assert at.selectbox(key=f"s{sid}_c_camas").value == "baja"
