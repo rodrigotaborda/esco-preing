@@ -47,6 +47,10 @@ Decisión de relevar (mismo `medidas.yaml`, con `datos_presentes: [...]`; con el
 .\.venv\Scripts\python.exe scripts\decision.py datos_locales\<cliente>\medidas.yaml datos_locales\<cliente>\decision.md
 ```
 
+En los YAML a mano, la cuenta UTE va entre comillas (`cuenta: "0012345670"`): sin comillas, un número con
+ceros adelante pierde los ceros o se lee en octal. Si igual pasa, la app usa la cuenta de las facturas que
+coincide sin los ceros y lo avisa; si no coincide con ninguna, el ahorro queda en 0 con el motivo.
+
 `reconstruir_facturas.py` acepta una planilla CSV, el JSON del script original o una carpeta con e-Facturas PDF (necesita `pdftotext`).
 
 ## Usar la app (Windows, PowerShell)

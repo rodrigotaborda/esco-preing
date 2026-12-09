@@ -59,6 +59,11 @@ def documento(res: dict, sitio: str, fecha: str, versiones: dict) -> Document:
         fila[0].text = f"{m['id']}: {m['driver']}" + (f" (cuenta UTE {m['cuenta_ute']})" if m.get("cuenta_ute") else "")
         fila[1].text, fila[2].text, fila[3].text = _usd(_v(m["minimo"])), _usd(_v(m["ahorro"])), _usd(_v(m["maximo"]))
         fila[4].text = (m["estimacion"] or "-") + ("" if m["suma"] else f" ({m['motivo']})")
+    con_notas = [m for m in res["medidas"] if m.get("notas")]
+    if con_notas:
+        doc.add_paragraph("Notas por medida:")
+        for m in con_notas:
+            doc.add_paragraph(f"{m['id']}: " + "; ".join(dict.fromkeys(m["notas"])) + ".", style="List Bullet")
     doc.add_paragraph(f"El ahorro de cada medida se calcula según la {TEXTO_CORRECTO}.")
 
     fin = res.get("financiero")

@@ -10,6 +10,7 @@ from typing import Dict, List, Optional
 import yaml
 
 from core.origen import Dato
+from core.tarifa.factura_ute import normalizar_cuenta
 from core.parametros import RAIZ, cargar
 from core.linea_base import LineaBaseSitio
 from core.decision.evaluacion import Decision
@@ -47,7 +48,7 @@ def resumen(dec: Decision, lb: Optional[LineaBaseSitio] = None, cuentas_ute: Opt
         rg = dec.rangos.get(f.id)
         medidas.append({
             "id": f.id, "driver": f.driver, "categoria": f.categoria, "tipo": f.tipo, "suma": l.cuenta,
-            "cuenta_ute": cuentas_ute.get(f.id),
+            "cuenta_ute": l.resultado.cuenta_ute or normalizar_cuenta(cuentas_ute.get(f.id)),
             "motivo": l.motivo, "estimacion": rg.tipo if rg else None,
             "ahorro": _d(l.ahorro_usd), "minimo": _d(rg.minimo) if rg else None, "maximo": _d(rg.maximo) if rg else None,
             "capex": _d(f.capex), "opex": _d(f.opex), "vida_util": _d(f.vida_util),

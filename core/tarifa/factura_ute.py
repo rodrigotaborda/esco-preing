@@ -24,6 +24,21 @@ class Concepto:
     precio: Optional[float] = None
 
 
+def normalizar_cuenta(cuenta) -> Optional[str]:
+    """Cuenta UTE como texto, sin espacios. Un número (p. ej. leído de YAML o JSON) pasa a texto tal cual:
+    si perdió los ceros iniciales no se inventan; el emparejamiento con las facturas lo resuelve y lo avisa."""
+    if cuenta is None:
+        return None
+    if isinstance(cuenta, bool):
+        raise ValueError(f"cuenta UTE no válida: {cuenta!r}")
+    if isinstance(cuenta, float):
+        if not cuenta.is_integer():
+            raise ValueError(f"cuenta UTE no válida: {cuenta!r}")
+        cuenta = int(cuenta)
+    texto = "".join(str(cuenta).split())
+    return texto or None
+
+
 @dataclass
 class FacturaUTE:
     id: str
@@ -44,6 +59,7 @@ class FacturaUTE:
     otros: Dict[str, float] = field(default_factory=dict)
 
     def __post_init__(self):
+        self.cuenta = normalizar_cuenta(self.cuenta) or ""
         if self.origen not in ORIGENES_FACTURA:
             raise ValueError(f"origen de factura '{self.origen}' no válido; opciones: {ORIGENES_FACTURA}")
 

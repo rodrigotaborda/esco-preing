@@ -138,8 +138,9 @@ def libro(res: dict, sitio: str, fecha: str, versiones: dict) -> Workbook:
     h.encabezado(["Id", "Qué mueve el ahorro", "Tipo de estimación", "Mínimo", "Esperado", "Máximo", "CAPEX",
                   "OPEX", "¿Suma?"])
     for m in res["medidas"]:
-        nota = "; ".join(filter(None, ["cuenta UTE " + m["cuenta_ute"] if m.get("cuenta_ute") else "", m["motivo"], "faltan " + ", ".join(m["faltan"]) if m["faltan"] else "",
-                                       _nota(m["ahorro"])]))
+        nota = "; ".join(dict.fromkeys(filter(None, [
+            "cuenta UTE " + m["cuenta_ute"] if m.get("cuenta_ute") else "", m["motivo"],
+            "faltan " + ", ".join(m["faltan"]) if m["faltan"] else "", *m.get("notas", []), _nota(m["ahorro"])])))
         h.fila_datos([m["id"], m["driver"], m["estimacion"] or "-", _v(m["minimo"]), _v(m["ahorro"]), _v(m["maximo"]),
                       _v(m["capex"]), _v(m["opex"]), "sí" if m["suma"] else "no"],
                      [None, None, None, USD, USD, USD, USD, USD, None], nota=nota)

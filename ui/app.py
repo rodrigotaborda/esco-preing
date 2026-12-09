@@ -179,6 +179,12 @@ with t_med:
             if st.checkbox(f"Cargar {n}", key=k(f"use_{tipo}_{n}")):
                 nueva[n] = editor_dato(f"{tipo}_{n}", None, unidad or ("USD" if n == "capex" else "USD/año"), cat)
                 nueva[n] = {**nueva[n], "valor": nueva[n]["valor"]}
+        elif n == "cuenta":
+            # texto tal cual: leída como YAML, 7301234000 sería un número y 0012345670 un octal
+            txt = st.text_input("cuenta UTE (como figura en la factura; vacío = todas las facturas)",
+                                key=k(f"t_{tipo}_{n}"))
+            if txt.strip():
+                nueva[n] = txt.strip()
         else:
             txt = st.text_input(f"{n} (YAML, vacío = no se carga)", key=k(f"t_{tipo}_{n}"))
             if txt.strip():
@@ -254,7 +260,9 @@ with t_res:
                                     "esperado": usd(v(m["ahorro"])), "máximo": usd(v(m["maximo"])),
                                     "confianza": (m["ahorro"] or {}).get("confianza"), "cuenta UTE": m["cuenta_ute"] or "-",
                                     "suma": "sí" if m["suma"] else m["motivo"],
-                                    "faltan": ", ".join(m["faltan"])} for m in res["medidas"]]), hide_index=True)
+                                    "faltan": ", ".join(m["faltan"]),
+                                    "notas": "; ".join(dict.fromkeys(m.get("notas") or []))}
+                                   for m in res["medidas"]]), hide_index=True)
         fin = res.get("financiero")
         if fin:
             st.markdown("**Financiero**")

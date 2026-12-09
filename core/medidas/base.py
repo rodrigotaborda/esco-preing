@@ -95,6 +95,7 @@ class Resultado:
     recurrente: bool = True
     grupo_no_suma: Optional[str] = None
     notas: List[str] = field(default_factory=list)
+    cuenta_ute: Optional[str] = None   # cuenta UTE de las facturas usadas (medidas tarifarias por cuenta)
 
     @property
     def ahorro_total(self) -> Dato:

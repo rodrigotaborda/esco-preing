@@ -8,7 +8,7 @@ from typing import Dict, List, Optional
 from core.origen import Dato
 from core.tarifa import potencia as pot
 from core.tarifa.ahorro import analizar_potencia, analizar_reactiva, costo_anual_potencia, r6
-from core.tarifa.factura_ute import FacturaUTE
+from core.tarifa.factura_ute import FacturaUTE, normalizar_cuenta
 from core.tarifa.pliego import tarifa
 from core.medidas.base import Contexto, Interacciones, Medida, Resultado, dato_config
 from core.medidas.capex import capex_medida
@@ -17,14 +17,44 @@ from core.medidas.ficha import Ficha, Riesgo
 CERO_CAPEX = Dato(0.0, "USD", "calculado", "alta", "sin inversión")
 
 
-def _facturas_y_tarifa(ctx: Contexto, cuenta: Optional[str]):
+@dataclass
+class FacturasCuenta:
+    facturas: List[FacturaUTE]
+    tarifa: Optional[str]
+    cuenta: Optional[str] = None       # cuenta de las facturas usadas
+    nota: Optional[str] = None         # p. ej. la cuenta se escribió sin los ceros iniciales
+    motivo: Optional[str] = None       # por qué no hay facturas de esa cuenta (ahorro 0)
+
+
+def _facturas_y_tarifa(ctx: Contexto, cuenta) -> FacturasCuenta:
     """Facturas de la cuenta (todas si no se indica) y tarifa: la de las facturas de esa cuenta o la del sitio.
-    Un sitio con varias cuentas analiza potencia y reactiva cuenta por cuenta (R6 no mezcla cuentas)."""
-    if cuenta is None:
-        return list(ctx.facturas), ctx.tarifa_ute
-    fs = [f for f in ctx.facturas if f.cuenta == cuenta]
+    Un sitio con varias cuentas analiza potencia y reactiva cuenta por cuenta (R6 no mezcla cuentas).
+    La cuenta se compara como texto sin espacios; si se escribió sin los ceros iniciales y coincide con una
+    sola cuenta de las facturas, se usa esa y se avisa."""
+    c = normalizar_cuenta(cuenta)
+    if c is None:
+        return FacturasCuenta(list(ctx.facturas), ctx.tarifa_ute)
+    hay = sorted({f.cuenta for f in ctx.facturas})
+    nota = None
+    if c not in hay:
+        parecidas = [h for h in hay if h.lstrip("0") == c.lstrip("0")]
+        if len(parecidas) == 1:
+            c, nota = parecidas[0], f"cuenta escrita sin los ceros iniciales: se usó {parecidas[0]}"
+        elif parecidas:
+            return FacturasCuenta([], ctx.tarifa_ute, c, motivo=(
+                f"R6: la cuenta {c} coincide con más de una cuenta de las facturas si se le agregan ceros "
+                f"({', '.join(parecidas)}): escribir la cuenta completa; ahorro = 0"))
+        else:
+            return FacturasCuenta([], ctx.tarifa_ute, c, motivo=(
+                f"R6: no hay facturas de la cuenta {c} (en las facturas hay: {', '.join(hay) or 'ninguna'}); "
+                "ahorro = 0"))
+    fs = [f for f in ctx.facturas if f.cuenta == c]
     tarifas = {f.tarifa for f in fs}
-    return fs, (tarifas.pop() if len(tarifas) == 1 else ctx.tarifa_ute)
+    return FacturasCuenta(fs, tarifas.pop() if len(tarifas) == 1 else ctx.tarifa_ute, c, nota)
+
+
+def _r6(fc: FacturasCuenta):
+    return (False, fc.motivo, []) if fc.motivo else r6(fc.facturas)
 
 
 def _sumar_kw(f: FacturaUTE, kw: Dict[str, float], tramos_potencia) -> FacturaUTE:
@@ -48,10 +78,10 @@ class PotenciaContratada(Medida):
     estimacion = "tarifaria"
 
     def calcular(self, ctx: Contexto, inter: Interacciones) -> Resultado:
-        notas: List[str] = []
-        facturas_c, tarifa_c = _facturas_y_tarifa(ctx, self.cuenta)
-        ok, motivo, ultimas = r6(facturas_c)
-        t = tarifa(ctx.pliego, tarifa_c) if tarifa_c else None
+        fc = _facturas_y_tarifa(ctx, self.cuenta)
+        notas: List[str] = [fc.nota] if fc.nota else []
+        ok, motivo, ultimas = _r6(fc)
+        t = tarifa(ctx.pliego, fc.tarifa) if fc.tarifa else None
         capex = capex_medida(self.capex, None) if self.capex else CERO_CAPEX
         ficha = Ficha(
             id=self.id, categoria="directa", driver="potencia contratada por tramo contra máximos medidos",
@@ -66,7 +96,8 @@ class PotenciaContratada(Medida):
         if not ok or t is None:
             cero = Dato(0.0, "$/año", "calculado", "alta", motivo if not ok else "falta tarifa UTE")
             ficha.tope = cero
-            return Resultado(ficha, cero, ahorro_min=cero, ahorro_max=cero, notas=[cero.fuente])
+            return Resultado(ficha, cero, ahorro_min=cero, ahorro_max=cero, notas=notas + [cero.fuente],
+                             cuenta_ute=fc.cuenta)
         tramos = t["tramos_potencia"]
         facturas = [_sumar_kw(f, inter.kw_adicional, tramos) for f in ultimas]
         if any(inter.kw_adicional.values()):
@@ -88,7 +119,7 @@ class PotenciaContratada(Medida):
         if any(reserva.values()):
             notas.append(f"Reserva estratégica {self.reserva_kw} kW (pedido del cliente)")
         notas += [f"Aviso: {x}" for x in a.avisos]
-        return Resultado(ficha, esperado, ahorro_min=minimo, ahorro_max=esperado, notas=notas)
+        return Resultado(ficha, esperado, ahorro_min=minimo, ahorro_max=esperado, notas=notas, cuenta_ute=fc.cuenta)
 
 
 @dataclass
@@ -102,9 +133,10 @@ class Reactiva(Medida):
     estimacion = "tarifaria"
 
     def calcular(self, ctx: Contexto, inter: Interacciones) -> Resultado:
-        facturas_c, _ = _facturas_y_tarifa(ctx, self.cuenta)
-        ok, motivo, ultimas = r6(facturas_c)
-        notas = []
+        fc = _facturas_y_tarifa(ctx, self.cuenta)
+        facturas_c = fc.facturas
+        ok, motivo, ultimas = _r6(fc)
+        notas = [fc.nota] if fc.nota else []
         facturas = list(ultimas)
         gen = {t: v for t, v in inter.kwh_generado.items() if v}
         if ok and gen:
@@ -129,7 +161,9 @@ class Reactiva(Medida):
         if ok and ahorro.valor == 0:
             notas.append("Sin recargo de reactiva para eliminar: la compensación no ahorra (la bonificación extra "
                          "no se cuenta, criterio conservador de H1); no se recomienda invertir")
-        return Resultado(ficha, ahorro, ahorro_min=ahorro, ahorro_max=ahorro, notas=notas)
+        if not ok:
+            notas.append(motivo)
+        return Resultado(ficha, ahorro, ahorro_min=ahorro, ahorro_max=ahorro, notas=notas, cuenta_ute=fc.cuenta)
 
 
 @dataclass
