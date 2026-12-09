@@ -155,7 +155,9 @@ class Base:
 
     # ---- relevamiento
     def guardar_relevamiento(self, eid: int, reales: dict, fuente: str) -> None:
+        """Reemplaza el relevamiento entero de la estimación: lo que no viene se borra."""
         with self._con() as c:
+            c.execute("DELETE FROM relevamientos WHERE estimacion_id = ?", (eid,))
             for mid, v in reales.items():
                 c.execute("INSERT OR REPLACE INTO relevamientos VALUES (?, ?, ?, ?, ?)",
                           (eid, mid, float(v), fuente, ahora()))

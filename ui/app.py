@@ -350,9 +350,9 @@ with t_base:
             if st.checkbox(f"{m['id']} (esperado {usd(v(m['ahorro']))})", value=previo is not None, key=f"r_{eid}_{m['id']}"):
                 reales[m["id"]] = st.number_input(f"Real {m['id']}", value=float(previo or 0.0), key=f"rv_{eid}_{m['id']}")
         fuente = st.text_input("Fuente del relevamiento", "relevamiento in situ")
-        if st.button("Guardar relevamiento") and reales:
+        if st.button("Guardar relevamiento"):   # lo destildado se borra
             if api("PUT", f"/estimaciones/{eid}/relevamiento", json={"reales": reales, "fuente": fuente}):
-                st.success("Relevamiento guardado")
+                st.success("Relevamiento guardado" if reales else "Relevamiento borrado")
         des = api("GET", f"/estimaciones/{eid}/desvio").json()
         if des:
             st.markdown("**Desvío por medida**")
