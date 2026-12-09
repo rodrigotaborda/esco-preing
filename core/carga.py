@@ -25,6 +25,9 @@ from core.financiero.lector import opciones_financiero
 from core.decision.evaluacion import Decision, evaluar
 
 
+CLAVES_FINANCIERO = {"pct_csi", "anio_inicio", "plazo", "pct_iva_incluido", "lectura_r7", "gasto_base"}
+
+
 def carga_vacia(nombre: str) -> dict:
     return {"sitio": {"nombre": nombre, "segmento": None, "iva_aplica": None, "datos": {}, "horarios": [],
                       "no_usa": []},
@@ -52,6 +55,10 @@ def evaluar_carga(carga: dict, carpeta: Path | str, parametros: Optional[Paramet
     fin = None
     if carga.get("financiero") is not None:
         f = dict(carga["financiero"])
+        malas = sorted(set(f) - CLAVES_FINANCIERO)
+        if malas:
+            raise ValueError(f"claves desconocidas en financiero: {', '.join(malas)}. "
+                             f"Valen: {', '.join(sorted(CLAVES_FINANCIERO))}")
         if f.get("gasto_base"):
             fin = opciones_financiero({"financiero": f}, p)
         else:
