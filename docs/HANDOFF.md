@@ -60,7 +60,7 @@ La pantalla busca la API en `ESCO_API` (por defecto http://localhost:8000).
 | H0 Base | Cerrado | Motor ESCO: casos dorados, adversarial y espejo Excel pasan en GitHub (Python 3.11 y 3.14) |
 | H1 Facturas UTE | Cerrado | Dos sets reales reconstruidos al centésimo contra el pliego (tests locales) |
 | H2 Línea base | Cerrado | Caso ancla: kWh/año y litros de fuel oil iguales a la referencia (tests locales) |
-| H3 Medidas | Cerrado con diferencias explicadas | CAPEX igual; OPEX y ahorro con diferencias documentadas por medida (tests locales) |
+| H3 Medidas | Aceptado: diferencia documentada (+7,9%), a validar por Ingeniería | CAPEX igual; OPEX casi igual; ahorro bruto +7,9% sobre la referencia, explicado medida por medida (tests locales) |
 | H4 Certeza y semáforo | Cerrado | Solo facturas: N1 con rango; sin facturas: potencia y reactiva en 0 (R6) |
 | H5 Financiero | Cerrado | TIR y VAN iguales al modelo Matho sobre flujos anuales; flujo igual al centavo |
 | H6 App y exportes | Cerrado, con los 14 hallazgos de la revisión corregidos | Tests de API, pantallas y exportes; validador de textos en Excel, Word y pantalla |
@@ -76,6 +76,7 @@ por medida sí están.
 
 | Pendiente | Situación hoy | Quién decide |
 |---|---|---|
+| Diferencia de ahorro de H3 (+7,9%) | Aceptada como diferencia documentada: potencia por mediana de 12 meses y reactiva en 0 por regla conservadora (detalle en los tests locales) | Ingeniería |
 | Rangos de certeza | Física con datos y tarifaria sin rango propio quedan [A CONFIRMAR] (`config/decision.yaml`) | Ingeniería |
 | Umbrales del semáforo | Propuestos (auditoría INOT ago-2026), sin validar (`config/decision.yaml`) | Dirección |
 | OPEX FV con o sin seguros | Hoy 1,3% del CAPEX sin seguros (`config/medidas.yaml`) | Ingeniería |
