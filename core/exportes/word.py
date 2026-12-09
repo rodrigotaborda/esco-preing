@@ -22,6 +22,14 @@ def _pct(x: Optional[float]) -> str:
     return A_CONFIRMAR if x is None else f"{x:.1%}".replace(".", ",")
 
 
+def _casos_sensibilidad(escenarios) -> str:
+    """'Ahorro realizado: 100% a 50%; CAPEX: +10% a +30%; ...' con los casos que corrió el motor."""
+    grupos: dict = {}
+    for e in escenarios:
+        grupos.setdefault(e["grupo"], []).append(e["nombre"])
+    return "; ".join(f"{g}: {n[0]}" + (f" a {n[-1]}" if len(n) > 1 else "") for g, n in grupos.items()) or "ningún caso"
+
+
 def _v(d: Optional[dict]):
     return None if not d else d.get("valor")
 
@@ -93,8 +101,7 @@ def documento(res: dict, sitio: str, fecha: str, versiones: dict) -> Document:
                           "La retribución es un porcentaje del ahorro neto, sin piso ni cuota fija: el costo para el "
                           "cliente nunca supera su ahorro. Todos los controles C1-C12 dan OK.")
         peor = [e for e in res["sensibilidad"] if e["cliente_peor"]]
-        doc.add_paragraph("Sensibilidad: se corrieron ahorro del 100 al 50%, CAPEX +10 a +30%, OPEX +20 y +50%, "
-                          "retraso de obra, plazo de 8 a 12 años y tipo de cambio. "
+        doc.add_paragraph("Sensibilidad: se corrieron " + _casos_sensibilidad(res["sensibilidad"]) + ". "
                           + ("En ningún escenario el cliente queda peor que hoy." if not peor else
                              f"En {len(peor)} escenarios el cliente quedaría peor: revisar."))
         for s in fin["supuestos"]:

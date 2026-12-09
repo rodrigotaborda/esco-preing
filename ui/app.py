@@ -226,9 +226,18 @@ with t_fin:
     usar = st.checkbox("Correr el financiero", value=carga.get("financiero") is not None, key=k("usar_fin"))
     if usar:
         f = carga.get("financiero") or {}
-        buscar = st.checkbox("%CSI: no sé (lo busca el motor, tope 70%)", value=f.get("pct_csi") is None, key=k("buscar_pct"))
-        f["pct_csi"] = None if buscar else st.number_input("%CSI", 0.0, 1.0, float(f.get("pct_csi") or 0.65), key=k("pct_csi"))
-        f["plazo"] = st.number_input("Plazo (años)", 1, 20, int(f.get("plazo") or 10), key=k("plazo"))
+        par = cat["parametros"]                       # de config/parametros.yaml, vía la API
+        buscar = st.checkbox(f"%CSI: no sé (lo busca el motor, tope {par['pct_csi_tope']:.0%})",
+                             value=f.get("pct_csi") is None, key=k("buscar_pct"))
+        if buscar:
+            f["pct_csi"] = None
+        else:
+            # sin valor inicial: un %CSI que no cargó nadie no se inventa (regla 14)
+            f["pct_csi"] = st.number_input("%CSI (fracción, p. ej. 0,6 = 60%)", 0.0, par["pct_csi_tope"],
+                                           f.get("pct_csi"), key=k("pct_csi"))
+            if f["pct_csi"] is None:
+                st.caption("Sin %CSI cargado: lo busca el motor.")
+        f["plazo"] = st.number_input("Plazo (años)", 1, 20, int(f.get("plazo") or par["plazo_anios"]), key=k("plazo"))
         f["pct_iva_incluido"] = st.checkbox("El % pactado incluye IVA", value=bool(f.get("pct_iva_incluido")), key=k("pct_iva"))
         txt = st.text_input("Año de inicio por medida (YAML, p. ej. {M1: 1, M2: 2}; vacío = año 1, supuesto)",
                             yaml.safe_dump(f["anio_inicio"]).strip() if f.get("anio_inicio") else "", key=k("anio_inicio"))

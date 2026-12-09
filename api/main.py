@@ -22,6 +22,7 @@ from core.linea_base.energeticos import cargar_energeticos
 from core.linea_base.sitio import CAMPOS_SITIO, SEGMENTOS
 from core.medidas.lector import CLASES, UNIDADES
 from core.origen import CONFIANZAS, ORIGENES
+from core.parametros import cargar as cargar_parametros
 from core.resumen import desvio, resumen, versiones
 from core.textos.validador import TextoProhibido
 
@@ -67,10 +68,13 @@ def catalogo():
                          "campos": [{"nombre": f.name, "unidad": UNIDADES.get(f.name, "")}
                                     for f in dataclasses.fields(cls) if f.name != "id"]}
     cfg = cargar_decision()
+    pp = cargar_parametros()
     return {"campos_sitio": CAMPOS_SITIO, "segmentos": SEGMENTOS, "origenes": ORIGENES, "confianzas": CONFIANZAS,
             "energeticos": {k: e.nombre for k, e in cargar_energeticos().items()},
             "datos": {k: d["nombre"] for k, d in cfg["datos"].items() if k != "facturas_12"},
-            "medidas": medidas, "tipos_archivo": list(TIPOS_ARCHIVO)}
+            "medidas": medidas, "tipos_archivo": list(TIPOS_ARCHIVO),
+            "parametros": {"pct_csi_tope": pp.pct_csi_tope, "plazo_anios": pp.plazo_anios, "tasa_van": pp.tasa_van,
+                           "version": pp.version}}
 
 
 @app.get("/sitios")
