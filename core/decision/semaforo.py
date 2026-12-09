@@ -21,6 +21,7 @@ class ResumenFinanciero:
     disponible: bool
     motivo: str = ""                       # por qué no hay financiero o qué controles fallan
     cierra: bool = True                    # el %CSI que da la TIR objetivo está dentro del tope
+    no_cierra: str = ""                    # aviso de core/financiero cuando no cierra
     pct_csi: Optional[float] = None
     payback: Optional[float] = None
     plazo: Optional[int] = None
@@ -74,7 +75,7 @@ def criterios_financieros(fin: Optional[ResumenFinanciero], s: dict) -> List[Cri
         return [Criterio(nombre, None, None, f"sin número: {fin.motivo}")]
     out = [Criterio("%CSI dentro del tope", "verde" if fin.cierra else "rojo", fin.pct_csi,
                     (f"%CSI {fin.pct_csi:.1%}" if fin.pct_csi is not None else "") +
-                    ("" if fin.cierra else " (no cierra la TIR objetivo con el tope)"), "R12")]
+                    ("" if fin.cierra else f". {fin.no_cierra or 'No cierra la TIR objetivo con el tope'}"), "R12")]
     c = s["payback_csi_anios"]
     if c["verde_hasta"] is None or c["amarillo_hasta"] is None:
         out.append(Criterio("Payback CSI", None, fin.payback, "[A CONFIRMAR] umbral sin definir", c["fuente"]))

@@ -37,8 +37,12 @@ class Parametros:
     plazo_anios: int
     plazo_sensibilidad: Tuple[int, ...]
     pct_csi_tope: float
-    tir_objetivo_buscador: float
     r7: R7
+
+    @property
+    def tir_objetivo(self) -> float:
+        """TIR que busca el buscador de %CSI: la tasa del VAN (R9)."""
+        return self.tasa_van
 
 
 def _exigir(cond: bool, msg: str) -> None:
@@ -51,7 +55,7 @@ def cargar(ruta: Path | str = ARCHIVO_PARAMETROS) -> Parametros:
     with open(ruta, encoding="utf-8") as f:
         d = yaml.safe_load(f) or {}
     requeridos = ("version", "tipo_cambio", "iva", "tasa_van", "plazo_anios", "plazo_sensibilidad",
-                  "pct_csi_tope", "tir_objetivo_buscador", "r7")
+                  "pct_csi_tope", "r7")
     faltan = [k for k in requeridos if k not in d]
     _exigir(not faltan, f"Faltan parámetros en {ruta}: {', '.join(faltan)}")
 
@@ -72,7 +76,6 @@ def cargar(ruta: Path | str = ARCHIVO_PARAMETROS) -> Parametros:
         plazo_anios=int(d["plazo_anios"]),
         plazo_sensibilidad=tuple(int(x) for x in d["plazo_sensibilidad"]),
         pct_csi_tope=float(d["pct_csi_tope"]),
-        tir_objetivo_buscador=float(d["tir_objetivo_buscador"]),
         r7=R7(float(r7d["capex_sobre_ahorro"]), float(r7d["opex_sobre_ahorro"]), rango, lectura),
     )
     _exigir(p.tipo_cambio > 0, "tipo_cambio debe ser mayor que 0")
@@ -102,7 +105,7 @@ def a_motor(p: Parametros, lectura_r7: Optional[str] = None, plazo: Optional[int
         iva=p.iva,
         tasa_descuento=p.tasa_van,
         plazo=plazo if plazo is not None else p.plazo_anios,
-        tir_objetivo=p.tir_objetivo_buscador,
+        tir_objetivo=p.tir_objetivo,
         pct_csi_max_objetivo=p.pct_csi_tope,
         r1c_capex_ahorro=p.r7.capex_sobre_ahorro,
         r1c_opex_ahorro=p.r7.opex_sobre_ahorro,

@@ -120,7 +120,7 @@ def test_corrida_con_pct_dato_da_lo_mismo_que_el_motor_directo():
 
 def test_pct_buscado_da_la_tir_objetivo():
     f = correr(entrada([medida()]))
-    assert f.pct_buscado and f.tir == pytest.approx(P.tir_objetivo_buscador, abs=1e-6)
+    assert f.pct_buscado and f.tir == pytest.approx(P.tasa_van, abs=1e-6)
     assert 0 < f.pct_csi <= P.pct_csi_tope
 
 
@@ -216,3 +216,56 @@ def test_sin_datos_el_financiero_no_decide():
     dec = evaluar([medida()], ctx(None), financiero={"gasto_base": GASTO})
     crit = {c.nombre: c for c in dec.semaforo.criterios}
     assert crit["Financiero"].color is None and "iva_aplica" in crit["Financiero"].detalle
+
+
+# ---------- caso que no cierra con el tope (R12) ----------
+
+def _resumen_no_cierra():
+    from core.resumen import resumen
+    dec = evaluar([medida(capex=5_000_000)], ctx(), financiero={"gasto_base": GASTO})
+    return dec, resumen(dec)
+
+
+def test_no_cierra_aviso_con_tir_y_objetivo_desde_config():
+    dec, res = _resumen_no_cierra()
+    f = dec.financiero
+    assert f.ok and not f.cierra and f.pct_csi == P.pct_csi_tope
+    tir = f"{f.tir:.1%}".replace(".", ",")
+    objetivo = f"{P.tasa_van:.1%}".replace(".", ",")
+    tope = f"{P.pct_csi_tope:.0%}"
+    esperado = f"No cierra: con el tope de {tope} la TIR de CSI es {tir}, menor que la objetivo {objetivo}"
+    assert f.no_cierra == esperado and f.avisos[0] == esperado
+    assert res["financiero"]["no_cierra"] == esperado and res["financiero"]["cierra"] is False
+    (c,) = [c for c in dec.semaforo.criterios if c.nombre == "%CSI dentro del tope"]
+    assert c.color == "rojo" and esperado in c.detalle
+    # el color general queda en amarillo solo porque este caso no tiene 12 facturas (regla de H4)
+    assert dec.semaforo.color != "verde"
+
+
+def test_no_cierra_aparece_en_excel_y_word_sin_decir_el_minimo():
+    from core.exportes.excel import libro, textos_del_libro
+    from core.exportes.word import documento, textos_del_documento
+    dec, res = _resumen_no_cierra()
+    aviso = res["financiero"]["no_cierra"]
+    xl = " ".join(t for _, t in textos_del_libro(libro(res, "Sintético", "2026-12-09", {})))
+    wd = " ".join(t for _, t in textos_del_documento(documento(res, "Sintético", "2026-12-09", {})))
+    assert aviso in xl and aviso in wd
+    assert "el mínimo que da la TIR objetivo" not in wd
+
+
+def test_si_cierra_el_word_dice_el_minimo_y_no_hay_aviso():
+    from core.exportes.word import documento, textos_del_documento
+    from core.resumen import resumen
+    dec = evaluar([medida()], ctx(), financiero={"gasto_base": GASTO})
+    res = resumen(dec)
+    assert dec.financiero.cierra and res["financiero"]["no_cierra"] is None
+    wd = " ".join(t for _, t in textos_del_documento(documento(res, "Sintético", "2026-12-09", {})))
+    assert "el mínimo que da la TIR objetivo" in wd and "No cierra" not in wd
+
+
+def test_tir_objetivo_del_buscador_es_la_tasa_del_van():
+    q = dataclasses.replace(P, tasa_van=0.15)
+    assert a_motor(q, "literal").tir_objetivo == 0.15 and a_motor(P, "literal").tir_objetivo == P.tasa_van
+    f = correr(armar_caso(calcular_paquete([medida()], ctx(), ()), [medida()],
+                          Contexto(fecha=dt.date(2026, 12, 8), parametros=q, iva_aplica=False, tarifa_ute="GC2"), GASTO))
+    assert f.cierra and f.tir == pytest.approx(0.15, abs=1e-6)

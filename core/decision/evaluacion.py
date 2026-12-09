@@ -63,8 +63,7 @@ def evaluar(medidas: Sequence[Medida], ctx: Contexto, costos_fijos: Sequence[Cos
                 fuente = "ahorro mínimo [A CONFIRMAR], se usa la fracción de config"
             bajo = escenario_bajo(fin, frac)
             bajo.detalle = f"{bajo.detalle} ({fuente})"
-            resumen = ResumenFinanciero(True, cierra=not (fin.buscador and not (fin.buscador["existe"] and
-                                                                               fin.buscador["cumple_tope"])),
+            resumen = ResumenFinanciero(True, cierra=fin.cierra, no_cierra=fin.no_cierra or "",
                                         pct_csi=fin.pct_csi, payback=fin.payback, plazo=fin.caso.params.plazo,
                                         cierra_bajo=bajo.cierra, fraccion_bajo=frac, detalle_bajo=bajo.detalle)
         else:

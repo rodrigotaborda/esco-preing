@@ -244,6 +244,8 @@ with t_res:
         fin = res.get("financiero")
         if fin:
             st.markdown("**Financiero**")
+            if fin["no_cierra"]:
+                st.error(fin["no_cierra"])
             if fin["ok"]:
                 c = st.columns(4)
                 c[0].metric("%CSI", pct(fin["pct_csi"]))

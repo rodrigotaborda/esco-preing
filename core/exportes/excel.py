@@ -110,8 +110,12 @@ def libro(res: dict, sitio: str, fecha: str, versiones: dict) -> Workbook:
     if fin:
         h.salto()
         h.seccion("B) FINANCIERO CSI (motor ESCO)")
+        if fin["no_cierra"]:
+            h.fila_datos(["NO CIERRA", fin["no_cierra"]])
         if fin["ok"]:
-            h.fila_datos(["%CSI" + (" (buscado, tope 70%)" if fin["pct_buscado"] else ""), fin["pct_csi"]], [None, PCT])
+            etiqueta = "%CSI" + ("" if not fin["pct_buscado"] else
+                                 " (buscado)" if fin["cierra"] else " (tope: no cierra)")
+            h.fila_datos([etiqueta, fin["pct_csi"]], [None, PCT])
             h.fila_datos(["TIR CSI", fin["tir"]], [None, PCT], clave=True)
             h.fila_datos([f"VAN CSI ({fin['tasa']:.0%})", fin["van"]], [None, USD], clave=True)
             h.fila_datos(["Payback CSI (años)", fin["payback"]], [None, NUM1])
@@ -123,10 +127,10 @@ def libro(res: dict, sitio: str, fecha: str, versiones: dict) -> Workbook:
     h.encabezado(["Criterio", "Resultado", "Detalle"])
     for c in sem["criterios"]:
         h.fila_datos([c["nombre"], c["color"] or "-", c["detalle"]], nota=c["fuente"])
-    if sem["avisos"] or p["avisos"]:
+    if sem["avisos"] or p["avisos"] or (fin or {}).get("avisos"):
         h.salto()
         h.seccion("D) AVISOS")
-        for a in dict.fromkeys(sem["avisos"] + p["avisos"]):
+        for a in dict.fromkeys(sem["avisos"] + p["avisos"] + list((fin or {}).get("avisos") or [])):
             h.fila_datos([a])
 
     h = Hoja(wb, "Medidas", [10, 34, 18, 13, 13, 13, 13, 13, 9])

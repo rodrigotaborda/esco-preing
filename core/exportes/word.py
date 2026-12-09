@@ -63,14 +63,21 @@ def documento(res: dict, sitio: str, fecha: str, versiones: dict) -> Document:
 
     fin = res.get("financiero")
     doc.add_heading("3. Financiero", 1)
+    if fin and fin["no_cierra"]:
+        doc.add_paragraph().add_run(fin["no_cierra"] + ".").bold = True
     if not fin:
         doc.add_paragraph("No se corrió el financiero: faltan datos para el motor ESCO.")
     elif not fin["ok"]:
         doc.add_paragraph("El financiero no muestra números: " + ("; ".join(fin["bloqueos"]) or
                                                                   "falla un control C1-C12") + ".")
     else:
-        doc.add_paragraph(f"Con un %CSI de {_pct(fin['pct_csi'])}"
-                          f"{' (el mínimo que da la TIR objetivo, tope 70%)' if fin['pct_buscado'] else ''} y un plazo "
+        if fin["no_cierra"]:
+            origen_pct = " (el tope: con ese %CSI no se llega a la TIR objetivo)"
+        elif fin["pct_buscado"]:
+            origen_pct = " (el mínimo que da la TIR objetivo, dentro del tope)"
+        else:
+            origen_pct = ""
+        doc.add_paragraph(f"Con un %CSI de {_pct(fin['pct_csi'])}{origen_pct} y un plazo "
                           f"de {fin['plazo']} años, la TIR de CSI es {_pct(fin['tir'])}, el VAN al "
                           f"{fin['tasa']:.0%} es {_usd(fin['van'])} y el payback es "
                           f"{'mayor al plazo' if fin['payback'] is None else str(round(fin['payback'], 1)).replace('.', ',') + ' años'}. "

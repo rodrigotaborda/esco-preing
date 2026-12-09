@@ -2,7 +2,7 @@
 # Ningún valor de este archivo se escribe en el código: el código lo lee de acá.
 # Cambiar un valor acá cambia todos los cálculos.
 
-version: "2026-12-08"
+version: "2026-12-09"
 
 # R1. Tipo de cambio único.
 tipo_cambio: 41.0            # $ por USD
@@ -10,7 +10,7 @@ tipo_cambio: 41.0            # $ por USD
 # R5. IVA. Si el cliente lo recupera se define por sitio (campo iva_aplica del sitio), no acá.
 iva: 0.22                    # tasa básica Uruguay
 
-# R9. Tasa para el VAN.
+# R9. Tasa para el VAN. Es también la TIR objetivo del buscador de %CSI (no hay otra TIR mínima).
 tasa_van: 0.11
 
 # R10. Plazo comercial: dato de entrada, nunca un resultado.
@@ -19,10 +19,6 @@ plazo_sensibilidad: [8, 9, 10, 11, 12]
 
 # R4 / conducta de cálculo: la única variable que se busca es el %CSI, con tope 70%.
 pct_csi_tope: 0.70
-
-# TIR que usa el buscador de %CSI.
-# [A CONFIRMAR] R9: no hay TIR mínima aprobada. 0,11 es lo que usa hoy el motor (igual a la tasa del VAN).
-tir_objetivo_buscador: 0.11
 
 # R7. Medida física sin presupuesto (ancla INOT, n=1, confianza media).
 r7:

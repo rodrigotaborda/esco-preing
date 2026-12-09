@@ -76,6 +76,7 @@ def resumen(dec: Decision, lb: Optional[LineaBaseSitio] = None, cuentas_ute: Opt
             "ok": fin.ok, "bloqueos": list(fin.entrada.bloqueos), "excluidas": dict(fin.entrada.excluidas),
             "supuestos": list(fin.entrada.supuestos), "avisos": list(fin.avisos),
             "pct_csi": fin.pct_csi, "pct_buscado": fin.pct_buscado,
+            "cierra": fin.cierra, "no_cierra": fin.no_cierra,
             "plazo": fin.caso.params.plazo if fin.caso else None,
             "tasa": fin.caso.params.tasa_descuento if fin.caso else None,
             "tir": fin.tir, "van": fin.van, "payback": fin.payback, "controles": dict(fin.controles),

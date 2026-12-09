@@ -50,6 +50,11 @@ class ResultadoFinanciero:
     resultado: Optional[dict] = None
     controles: Dict[str, bool] = field(default_factory=dict)
     avisos: List[str] = field(default_factory=list)
+    no_cierra: Optional[str] = None   # aviso si el buscador no encuentra %CSI dentro del tope (R12)
+
+    @property
+    def cierra(self) -> bool:
+        return self.no_cierra is None
 
     @property
     def fallas(self) -> List[str]:
@@ -75,6 +80,12 @@ class ResultadoFinanciero:
         return self._num("payback_csi")
 
 
+
+def _pct(x: float, dec: int = 1) -> str:
+    """Porcentaje con coma decimal: 0,213 -> '21,3%'."""
+    return f"{x:.{dec}%}".replace(".", ",")
+
+
 def correr(ent: EntradaFinanciera, pct_csi: Optional[float] = None) -> ResultadoFinanciero:
     out = ResultadoFinanciero(ent)
     if not ent.ok:
@@ -89,10 +100,15 @@ def correr(ent: EntradaFinanciera, pct_csi: Optional[float] = None) -> Resultado
             pct_csi = b["pct"]
         else:
             pct_csi = p.pct_csi_tope
-            out.avisos.append(f"No cierra: {b['mensaje']}. Se muestra con el tope {p.pct_csi_tope:.0%}")
     out.pct_csi = pct_csi
     out.caso = dataclasses.replace(caso, pct_csi=pct_csi)
     out.resultado, out.controles = correr_caso(out.caso, p.tipo_cambio)
+    if out.pct_buscado and not (out.buscador["existe"] and out.buscador["cumple_tope"]):
+        tir = "sin número (falla un control)" if out.fallas else (
+            "inexistente (no recupera la inversión)" if out.tir is None else _pct(out.tir))
+        out.no_cierra = (f"No cierra: con el tope de {_pct(p.pct_csi_tope, 0)} la TIR de CSI es {tir}, "
+                         f"menor que la objetivo {_pct(p.tir_objetivo)}")
+        out.avisos.insert(0, out.no_cierra)
     if out.fallas:
         out.avisos.append(f"Controles que fallan (no se muestran TIR, VAN ni payback): {', '.join(out.fallas)}")
     if out.resultado:
