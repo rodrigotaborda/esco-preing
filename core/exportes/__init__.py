@@ -2,9 +2,16 @@
 Antes de guardar, todo texto pasa por el validador (R11): con un término prohibido no se genera nada."""
 from __future__ import annotations
 
-from typing import Iterable, List, Tuple
+from typing import Iterable, List, Optional, Tuple
 
 from core.textos.validador import TEXTO_CORRECTO, TextoProhibido, buscar_prohibidos
+
+
+def origen(d: Optional[dict]) -> str:
+    """'origen, confianza' de un dato del resumen (regla 11); [A CONFIRMAR] si no tiene valor."""
+    if not d or d.get("valor") is None:
+        return "[A CONFIRMAR]"
+    return f"{d['origen']}, {d['confianza']}"
 
 
 def validar_textos(textos: Iterable[Tuple[str, str]]) -> None:

@@ -59,11 +59,17 @@ class ResultadoPaquete:
         return [l.resultado.ficha.id for l in self.lineas if l.resultado.ficha.campos_faltantes()]
 
 
+def origen_derivado(*datos: Dato) -> str:
+    """Origen de un número que sale de otros (regla 11): si alguno es estimado, el resultado sigue siendo
+    estimado; si no, calculado. Pasar a USD o sumar no vuelve 'calculada' una estimación."""
+    return "estimado" if any(d.origen == "estimado" for d in datos) else "calculado"
+
+
 def sumar_datos(datos: Sequence[Dato], unidad: str, que: str) -> Dato:
     falta = [d for d in datos if d.falta]
     if falta:
         return Dato.a_confirmar(unidad, f"{que}: falta {falta[0].fuente or falta[0].unidad}")
-    return Dato(sum(d.valor for d in datos), unidad, "calculado", peor(*datos) if datos else "alta", que)
+    return Dato(sum(d.valor for d in datos), unidad, origen_derivado(*datos), peor(*datos) if datos else "alta", que)
 
 
 def calcular_paquete(medidas: Sequence[Medida], ctx: Contexto,
@@ -79,8 +85,8 @@ def calcular_paquete(medidas: Sequence[Medida], ctx: Contexto,
     def usd(r: Resultado, gravado: Optional[Dato], no_gravado: Dato) -> Dato:
         if gravado is None or gravado.falta or no_gravado.falta:
             return Dato.a_confirmar("USD/año", (gravado.fuente if gravado is not None else "rango sin definir"))
-        return Dato((gravado.valor * f_iva + no_gravado.valor) / p.tipo_cambio, "USD/año", "calculado",
-                    peor(gravado, no_gravado), f"{r.ficha.id}, {base_iva}")
+        return Dato((gravado.valor * f_iva + no_gravado.valor) / p.tipo_cambio, "USD/año",
+                    origen_derivado(gravado, no_gravado), peor(gravado, no_gravado), f"{r.ficha.id}, {base_iva}")
 
     vistos = set()
     for m in medidas:

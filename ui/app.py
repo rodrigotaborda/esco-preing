@@ -47,6 +47,11 @@ def v(d):
     return None if not d else d.get("valor")
 
 
+def origen(d):
+    """'origen, confianza' del dato (regla 11); [A CONFIRMAR] si no tiene valor."""
+    return "[A CONFIRMAR]" if not d or d.get("valor") is None else f"{d['origen']}, {d['confianza']}"
+
+
 def k(nombre: str) -> str:
     """Clave de widget atada al sitio elegido: al cambiar de sitio, cada casillero arranca con los datos del nuevo."""
     return f"s{st.session_state.get('sitio_id')}_{nombre}"
@@ -265,7 +270,10 @@ with t_res:
         st.markdown("**Medidas (rango y certeza)**")
         st.dataframe(pd.DataFrame([{"medida": m["id"], "estimación": m["estimacion"], "mínimo": usd(v(m["minimo"])),
                                     "esperado": usd(v(m["ahorro"])), "máximo": usd(v(m["maximo"])),
-                                    "confianza": (m["ahorro"] or {}).get("confianza"), "cuenta UTE": m["cuenta_ute"] or "-",
+                                    "origen ahorro": origen(m["ahorro"]),
+                                    "CAPEX": usd(v(m["capex"])), "origen CAPEX": origen(m["capex"]),
+                                    "OPEX": usd(v(m["opex"])), "origen OPEX": origen(m["opex"]),
+                                    "cuenta UTE": m["cuenta_ute"] or "-",
                                     "suma": "sí" if m["suma"] else m["motivo"],
                                     "faltan": ", ".join(m["faltan"]),
                                     "notas": "; ".join(dict.fromkeys(m.get("notas") or []))}

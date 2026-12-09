@@ -8,7 +8,7 @@ from typing import Optional
 from docx import Document
 from docx.shared import Pt, RGBColor
 
-from core.exportes import validar_textos
+from core.exportes import origen, validar_textos
 from core.textos.validador import TEXTO_CORRECTO
 
 A_CONFIRMAR = "[A CONFIRMAR]"
@@ -50,15 +50,19 @@ def documento(res: dict, sitio: str, fecha: str, versiones: dict) -> Document:
                       f"{_usd(_v(p['ahorro_min']))} a {_usd(_v(p['ahorro_max']))}. CAPEX {_usd(_v(p['capex']))}; "
                       f"OPEX {_usd(_v(p['opex']))} por año, solo caja. El paquete se calcula junto: las medidas se "
                       "afectan entre sí (por ejemplo, la bomba de calor suma potencia).")
-    t = doc.add_table(rows=1, cols=5)
+    doc.add_paragraph("Origen y confianza de los totales: " + "; ".join(
+        f"{n}: {origen(p[x]).replace(', ', ', confianza ')}" for n, x in (("ahorro", "ahorro"), ("CAPEX", "capex"), ("OPEX", "opex"))) + ".")
+    t = doc.add_table(rows=1, cols=6)
     t.style = "Light Grid Accent 1"
-    for i, h in enumerate(["Medida", "Mínimo", "Esperado", "Máximo", "Estimación"]):
+    for i, h in enumerate(["Medida", "Mínimo", "Esperado", "Máximo", "Estimación", "Origen y confianza"]):
         t.rows[0].cells[i].text = h
     for m in res["medidas"]:
         fila = t.add_row().cells
         fila[0].text = f"{m['id']}: {m['driver']}" + (f" (cuenta UTE {m['cuenta_ute']})" if m.get("cuenta_ute") else "")
         fila[1].text, fila[2].text, fila[3].text = _usd(_v(m["minimo"])), _usd(_v(m["ahorro"])), _usd(_v(m["maximo"]))
         fila[4].text = (m["estimacion"] or "-") + ("" if m["suma"] else f" ({m['motivo']})")
+        fila[5].text = "; ".join(f"{n} {origen(m[x]).replace(', ', ', confianza ')}"
+                                 for n, x in (("ahorro", "ahorro"), ("CAPEX", "capex"), ("OPEX", "opex")))
     con_notas = [m for m in res["medidas"] if m.get("notas")]
     if con_notas:
         doc.add_paragraph("Notas por medida:")

@@ -9,7 +9,7 @@ from typing import List, Optional
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
-from core.exportes import validar_textos
+from core.exportes import origen, validar_textos
 
 FONT = "Aptos"
 C_SECTION, C_DATA_BG, C_KEY_TX, C_NOTE_TX, C_BODY_TX = "424242", "E8F5E9", "2E7D32", "757575", "212121"
@@ -133,17 +133,18 @@ def libro(res: dict, sitio: str, fecha: str, versiones: dict) -> Workbook:
         for a in dict.fromkeys(sem["avisos"] + p["avisos"] + list((fin or {}).get("avisos") or [])):
             h.fila_datos([a])
 
-    h = Hoja(wb, "Medidas", [10, 34, 18, 13, 13, 13, 13, 13, 9])
+    h = Hoja(wb, "Medidas", [10, 34, 18, 13, 13, 13, 13, 13, 9, 34])
     h.titulo("Medidas: ahorro con rango (USD/año) y costos")
     h.encabezado(["Id", "Qué mueve el ahorro", "Tipo de estimación", "Mínimo", "Esperado", "Máximo", "CAPEX",
-                  "OPEX", "¿Suma?"])
+                  "OPEX", "¿Suma?", "Origen y confianza (ahorro / CAPEX / OPEX)"])
     for m in res["medidas"]:
         nota = "; ".join(dict.fromkeys(filter(None, [
             "cuenta UTE " + m["cuenta_ute"] if m.get("cuenta_ute") else "", m["motivo"],
             "faltan " + ", ".join(m["faltan"]) if m["faltan"] else "", *m.get("notas", []), _nota(m["ahorro"])])))
         h.fila_datos([m["id"], m["driver"], m["estimacion"] or "-", _v(m["minimo"]), _v(m["ahorro"]), _v(m["maximo"]),
-                      _v(m["capex"]), _v(m["opex"]), "sí" if m["suma"] else "no"],
-                     [None, None, None, USD, USD, USD, USD, USD, None], nota=nota)
+                      _v(m["capex"]), _v(m["opex"]), "sí" if m["suma"] else "no",
+                      " / ".join(origen(m[x]) for x in ("ahorro", "capex", "opex"))],
+                     [None, None, None, USD, USD, USD, USD, USD, None, None], nota=nota)
     if p["costos_fijos"]:
         h.salto()
         h.seccion("COSTOS FIJOS DEL PROYECTO", 9)
