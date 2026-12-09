@@ -11,12 +11,16 @@ from typing import List
 
 TEXTO_CORRECTO = "metodología de cálculo del ahorro acordada con el cliente"
 
-# Se comparan sin tildes y sin mayúsculas, con cualquier cantidad de espacios.
+# Se comparan sin tildes y sin mayúsculas, con cualquier cantidad de espacios, con variantes de conector
+# (y, e, &, +, /, "and"), en los dos órdenes, con puntos o espacios entre letras y en inglés.
+_Y = r"\s*(?:y|e|&|\+|/|and)\s*"
 _PROHIBIDOS = {
-    "M&V": r"\bm\s*&\s*v\b",
-    "IPMVP": r"\bipmvp\b",
-    "medición y verificación": r"\bmedicion(es)?\s+y\s+verificacion(es)?\b",
-    "estándares internacionales de verificación": r"\bestandares\s+internacionales\s+de\s+verificacion\b",
+    "M&V": r"\bm" + _Y + r"v\b",
+    "IPMVP": r"\bi\W{0,2}p\W{0,2}m\W{0,2}v\W{0,2}p\b",
+    "medición y verificación": (r"\bmedicion(?:es)?" + _Y + r"verificacion(?:es)?\b"
+                                r"|\bverificacion(?:es)?" + _Y + r"medicion(?:es)?\b"
+                                r"|\bmeasurements?" + _Y + r"verification\b"),
+    "estándares internacionales de verificación": r"\bestandar(?:es)?\s+internacional(?:es)?\s+de\s+verificacion\b",
 }
 
 

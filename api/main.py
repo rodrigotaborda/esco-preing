@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from api.db import Base
 from core.carga import carga_vacia, evaluar_carga
 from core.decision.config import cargar_decision
+from core.exportes import textos_de, validar_textos
 from core.exportes.excel import excel_bytes
 from core.exportes.word import word_bytes
 from core.linea_base.energeticos import cargar_energeticos
@@ -138,6 +139,10 @@ def evaluar_sitio(sitio_id: int):
     except (ValueError, KeyError, FileNotFoundError) as e:
         raise HTTPException(422, f"No se pudo evaluar: {e}")
     res = resumen(dec, lb, {m.get("id"): m.get("cuenta") for m in s["carga"].get("medidas") or []})
+    try:
+        validar_textos(textos_de(res))        # R11: tampoco la pantalla muestra términos prohibidos
+    except TextoProhibido as err:
+        raise HTTPException(422, str(err))
     eid = b.guardar_estimacion(sitio_id, versiones(), s["carga"], res)
     return {"estimacion_id": eid, "resultado": res}
 

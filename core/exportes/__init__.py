@@ -14,6 +14,18 @@ def origen(d: Optional[dict]) -> str:
     return f"{d['origen']}, {d['confianza']}"
 
 
+def textos_de(obj, donde: str = "resultado") -> Iterable[Tuple[str, str]]:
+    """Todos los textos de un resultado (dicts y listas anidadas), con su ubicación, para validarlos."""
+    if isinstance(obj, str):
+        yield donde, obj
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            yield from textos_de(v, f"{donde}.{k}")
+    elif isinstance(obj, (list, tuple)):
+        for i, v in enumerate(obj):
+            yield from textos_de(v, f"{donde}[{i}]")
+
+
 def validar_textos(textos: Iterable[Tuple[str, str]]) -> None:
     """textos: (ubicación, texto). Da error con cada ubicación que tiene un término prohibido."""
     hallados: List[str] = []
