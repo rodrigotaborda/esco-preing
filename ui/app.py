@@ -172,7 +172,9 @@ with t_med:
     st.markdown("**Agregar medida**")
     tipo = st.selectbox("Tipo", list(cat["medidas"]), format_func=lambda t: f"{t}: {cat['medidas'][t]['descripcion']}",
                         key=k("tipo_medida"))
-    nueva = {"tipo": tipo, "id": st.text_input("Id de la medida", f"{tipo}-{len(meds) + 1}", key=k(f"id_{tipo}"))}
+    usados = {m.get("id") for m in meds}
+    libre = next(f"{tipo}-{i}" for i in range(1, len(meds) + 2) if f"{tipo}-{i}" not in usados)
+    nueva = {"tipo": tipo, "id": st.text_input("Id de la medida", libre, key=k(f"id_{tipo}_{len(meds)}"))}
     for campo in cat["medidas"][tipo]["campos"]:
         n, unidad = campo["nombre"], campo["unidad"]
         if unidad or n in ("capex", "opex"):
@@ -190,6 +192,9 @@ with t_med:
             if txt.strip():
                 nueva[n] = yaml.safe_load(txt)
     if st.button("Agregar medida", key=k("agregar_medida")):
+        if nueva["id"] in usados:
+            st.error(f"Ya hay una medida con id {nueva['id']}: cada medida necesita un id distinto")
+            st.stop()
         meds.append(nueva)
         guardar(carga)
         st.rerun()

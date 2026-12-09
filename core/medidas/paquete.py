@@ -82,6 +82,12 @@ def calcular_paquete(medidas: Sequence[Medida], ctx: Contexto,
         return Dato((gravado.valor * f_iva + no_gravado.valor) / p.tipo_cambio, "USD/año", "calculado",
                     peor(gravado, no_gravado), f"{r.ficha.id}, {base_iva}")
 
+    vistos = set()
+    for m in medidas:
+        if m.id in vistos:
+            raise ValueError(f"id de medida repetido: {m.id}. Cada medida necesita un id distinto "
+                             "(rangos, cuentas y relevamiento se guardan por id)")
+        vistos.add(m.id)
     inter = Interacciones()
     resultados: List[Resultado] = []
     for m in sorted(medidas, key=lambda m: m.fase):
