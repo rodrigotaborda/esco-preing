@@ -9,6 +9,7 @@ from typing import Dict, List, Optional
 
 from core.origen import Dato
 from core.linea_base.energeticos import cargar_energeticos
+from core.tarifa.factura_ute import normalizar_cuenta
 from core.medidas.base import TRAMOS, Contexto, Interacciones, Medida, Resultado, dato_config, peor
 from core.medidas.capex import Rubrado, capex_medida, r7
 from core.medidas.ficha import Ficha, Riesgo
@@ -36,6 +37,7 @@ class FV(Medida):
     capex: Optional[Dato] = None
     rubrado: Optional[Rubrado] = None
     opex: Optional[Dato] = None
+    cuenta: Optional[str] = None      # cuenta UTE a la que se conecta (sitios con varias cuentas)
     clave = "fv"
 
     def calcular(self, ctx: Contexto, inter: Interacciones) -> Resultado:
@@ -55,7 +57,7 @@ class FV(Medida):
                       Riesgo("tiempo improductivo por fallas o granizo", "CIEMSI", "seguro y repuestos en plaza"),
                       tipo="C", vida_util=dato_config(ctx.config["vida_util"].get("fv"), "años"))
         gen = {} if self.generacion_kwh.falta else {"llano": self.generacion_kwh.valor}
-        return Resultado(ficha, ahorro, kwh_generado=gen,
+        return Resultado(ficha, ahorro, kwh_generado=gen, cuenta_ute=normalizar_cuenta(self.cuenta),
                          notas=["Valorizada a energía Llano; no se descuenta potencia de Punta",
                                 f"OPEX: {opex.fuente}"])
 
@@ -76,6 +78,7 @@ class BombaCalor(Medida):
     capex: Optional[Dato] = None
     rubrado: Optional[Rubrado] = None
     opex: Optional[Dato] = None
+    cuenta: Optional[str] = None      # cuenta UTE a la que se conecta (sitios con varias cuentas)
     clave = "bomba_calor"
 
     def calcular(self, ctx: Contexto, inter: Interacciones) -> Resultado:
@@ -119,7 +122,7 @@ class BombaCalor(Medida):
             ficha.tope = Dato(self.cantidad_anual.valor * self.precio_combustible.valor + self.ahorro_personal.valor,
                               "$/año", "calculado", ahorro.confianza, "gasto actual en combustible + personal")
         return Resultado(ficha, ahorro, ahorro_no_gravado=self.ahorro_personal, kw_adicional=kw,
-                         kwh_adicional=kwh_nuevo, notas=notas)
+                         kwh_adicional=kwh_nuevo, notas=notas, cuenta_ute=normalizar_cuenta(self.cuenta))
 
 
 @dataclass
@@ -213,6 +216,7 @@ class OsmosisPozo(Medida):
     capex: Optional[Dato] = None
     rubrado: Optional[Rubrado] = None
     opex: Optional[Dato] = None
+    cuenta: Optional[str] = None      # cuenta UTE a la que se conecta (sitios con varias cuentas)
     clave = "osmosis"
 
     def calcular(self, ctx: Contexto, inter: Interacciones) -> Resultado:
@@ -240,7 +244,7 @@ class OsmosisPozo(Medida):
         if not self.volumen_m3.falta and not self.precio_ose.falta and not self.saneamiento.falta:
             ficha.tope = Dato(self.volumen_m3.valor * (self.precio_ose.valor + self.saneamiento.valor), "$/año",
                               "calculado", "media", "gasto OSE actual")
-        return Resultado(ficha, ahorro, kw_adicional=kw, kwh_adicional=kwh,
+        return Resultado(ficha, ahorro, kw_adicional=kw, kwh_adicional=kwh, cuenta_ute=normalizar_cuenta(self.cuenta),
                          notas=["Bombeo y ósmosis consumen energía: se resta del ahorro y suma kW"])
 
 

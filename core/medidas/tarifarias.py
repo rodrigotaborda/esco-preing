@@ -53,6 +53,16 @@ def _facturas_y_tarifa(ctx: Contexto, cuenta) -> FacturasCuenta:
     return FacturasCuenta(fs, tarifas.pop() if len(tarifas) == 1 else ctx.tarifa_ute, c, nota)
 
 
+def _sin_cuenta(ficha: Ficha, notas: List[str], falta: List[str], efecto: str, cuenta: Optional[str]) -> Resultado:
+    """Sitio con varias cuentas y una medida que interactúa sin cuenta: no se sabe en qué cuenta aplicarla.
+    El ahorro queda [A CONFIRMAR] (regla 14): no se descuenta en todas las cuentas ni en ninguna."""
+    motivo = (f"falta saber a qué cuenta UTE se conecta {', '.join(falta)} ({efecto}): sin ese dato no se sabe "
+              f"si cambia el ahorro de la cuenta {cuenta}")
+    nada = Dato.a_confirmar("$/año", motivo)
+    return Resultado(ficha, nada, ahorro_min=None, ahorro_max=None, notas=notas + [motivo], cuenta_ute=cuenta,
+                     falta_cuenta_de=list(falta))
+
+
 def _r6(fc: FacturasCuenta):
     return (False, fc.motivo, []) if fc.motivo else r6(fc.facturas)
 
@@ -98,10 +108,13 @@ class PotenciaContratada(Medida):
             ficha.tope = cero
             return Resultado(ficha, cero, ahorro_min=cero, ahorro_max=cero, notas=notas + [cero.fuente],
                              cuenta_ute=fc.cuenta)
+        kw_extra, falta = inter.para_cuenta(fc.cuenta, {f.cuenta for f in ctx.facturas}, "kw")
+        if falta:
+            return _sin_cuenta(ficha, notas, falta, "suman kW a la potencia", fc.cuenta)
         tramos = t["tramos_potencia"]
-        facturas = [_sumar_kw(f, inter.kw_adicional, tramos) for f in ultimas]
-        if any(inter.kw_adicional.values()):
-            notas.append(f"Se suman {inter.kw_adicional} kW de otras medidas a la potencia medida antes de optimizar")
+        facturas = [_sumar_kw(f, kw_extra, tramos) for f in ultimas]
+        if any(kw_extra.values()):
+            notas.append(f"Se suman {kw_extra} kW de otras medidas a la potencia medida antes de optimizar")
         a = analizar_potencia(facturas, ctx.fecha)
         reserva = {tr: self.reserva_kw.get(tr, 0.0) for tr in tramos}
         prop = pot.ordenar({tr: max(a.pc_mediana[tr], reserva[tr]) for tr in tramos}, tramos)
@@ -138,7 +151,8 @@ class Reactiva(Medida):
         ok, motivo, ultimas = _r6(fc)
         notas = [fc.nota] if fc.nota else []
         facturas = list(ultimas)
-        gen = {t: v for t, v in inter.kwh_generado.items() if v}
+        gen, falta = inter.para_cuenta(fc.cuenta, {f.cuenta for f in ctx.facturas}, "gen")
+        gen = {t: v for t, v in gen.items() if v}
         if ok and gen:
             # La FV baja la energía activa y empeora Er/Ea: los capacitores se dimensionan después.
             facturas = [dataclasses.replace(f, kwh={t: max(0.0, k - gen.get(t, 0.0) / 12) for t, k in f.kwh.items()})
@@ -156,6 +170,8 @@ class Reactiva(Medida):
             cobro_sin_piso=True, riesgo_dominante=Riesgo("equipos nuevos de gran consumo reactivo", "compartido",
                                                          "dimensionar con margen"), tipo="B",
             vida_util=dato_config(ctx.config["vida_util"].get("reactiva"), "años"))
+        if ok and falta:
+            return _sin_cuenta(ficha, notas, falta, "su generación cambia la relación reactiva/activa", fc.cuenta)
         ahorro = rx.ahorro if ok else Dato(0.0, "$/año", "calculado", "alta", motivo)
         ficha.tope = Dato(ahorro.valor, "$/año", "calculado", ahorro.confianza, "recargo actual de reactiva")
         if ok and ahorro.valor == 0:

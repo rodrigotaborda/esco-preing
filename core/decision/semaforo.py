@@ -12,7 +12,7 @@ from typing import Dict, List, Optional
 
 from core.medidas.paquete import ResultadoPaquete
 from core.decision.certeza import RangoMedida
-from core.decision.faltantes import DatoFaltante
+from core.decision.faltantes import DatoFaltante, faltan_cuentas
 
 
 @dataclass
@@ -154,12 +154,22 @@ def semaforo(nivel: Optional[str], p: ResultadoPaquete, rangos: Dict[str, RangoM
 
     crit += criterios_financieros(financiero, s)
 
+    sin_cuenta = faltan_cuentas(p.lineas)
+    if sin_cuenta:
+        crit.append(Criterio("Cuenta UTE de las interacciones", "amarillo", None,
+                             "falta saber a qué cuenta UTE se conecta " + ", ".join(sin_cuenta) +
+                             ": el ahorro de " + ", ".join(sorted({x for v in sin_cuenta.values() for x in v})) +
+                             " queda [A CONFIRMAR]", "requerimientos: interacciones del paquete"))
+
     colores = [x.color for x in crit if x.color]
     color = max(colores, key=COLORES.index) if colores else "amarillo"
     avisos = []
     if nivel is None and color == "rojo":
         color = "amarillo"
         avisos.append("Rojo bajado a amarillo: sin 12 facturas la potencia no está estimada")
+    if sin_cuenta and color == "rojo":
+        color = "amarillo"
+        avisos.append("Rojo bajado a amarillo: falta saber a qué cuenta UTE se conecta " + ", ".join(sin_cuenta))
     if not colores:
         avisos.append("Ningún criterio pudo decidir: amarillo por defecto")
     avisos += [a for a in p.avisos if a.startswith("Concentración")]

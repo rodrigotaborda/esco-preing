@@ -53,4 +53,19 @@ def datos_faltantes(presentes: Set[str], nivel_actual: Optional[str], medidas: S
                                 afectadas, usd))
     out.sort(key=lambda f: (not f.para_nivel_siguiente, -f.ahorro_usd, ESFUERZOS.index(f.esfuerzo),
                             NIVELES.index(f.sube_a) if f.sube_a else len(NIVELES)))
+    # Cuenta UTE de las medidas que interactúan (sitio con varias cuentas): sin ella el ahorro tarifario de esas
+    # cuentas queda [A CONFIRMAR]. Va después de lo que pide el nivel siguiente y antes del resto (esfuerzo bajo).
+    cuentas = faltan_cuentas(lineas)
+    extra = [DatoFaltante(f"cuenta_ute:{mid}", f"Cuenta UTE a la que se conecta {mid}", "bajo", None, False, afect)
+             for mid, afect in cuentas.items()]
+    n = sum(1 for f in out if f.para_nivel_siguiente)
+    return out[:n] + extra + out[n:]
+
+
+def faltan_cuentas(lineas: Sequence[LineaPaquete]) -> Dict[str, List[str]]:
+    """{medida que interactúa sin cuenta UTE: [medidas tarifarias que quedan [A CONFIRMAR] por eso]}."""
+    out: Dict[str, List[str]] = {}
+    for l in lineas:
+        for mid in l.resultado.falta_cuenta_de:
+            out.setdefault(mid, []).append(l.resultado.ficha.id)
     return out
